@@ -8,6 +8,8 @@ export function proxy(request: NextRequest) {
   }
   // This route validates its own Bearer CRON_SECRET; it does not use browser sessions.
   if (pathname === "/api/finance/daily-refresh" && request.method === "GET") return NextResponse.next();
+  // The transaction API verifies its own Shortcut Bearer token, independently of Safari.
+  if (pathname === "/api/finance/transactions" && request.method === "POST") return NextResponse.next();
   if (pathname === "/api/health" && request.method === "GET") return NextResponse.next();
   if (pathname === "/access" && (request.method === "GET" || request.method === "HEAD")) return NextResponse.next();
   if (pathname === "/api/access/login" && request.method === "POST") return NextResponse.next();

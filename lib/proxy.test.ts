@@ -48,3 +48,19 @@ it("lets only the refresh GET reach its own bearer authentication without a sess
     expect(proxy(new NextRequest(`https://life-os.example${path}`, { method })).status).toBe(401);
   }
 });
+
+it("lets only transaction POST reach its bearer authentication without a browser session", () => {
+  vi.stubEnv("LIFE_OS_ACCESS_PASSWORD", "life-os-disposable-smoke-password-2026");
+  const response = proxy(new NextRequest("https://life-os.example/api/finance/transactions", { method: "POST" }));
+  expect(response.headers.get("x-middleware-next")).toBe("1");
+  expect(response.headers.get("set-cookie")).toBeNull();
+  for (const [path, method] of [
+    ["/api/finance/transactions", "GET"],
+    ["/api/finance/transactions", "DELETE"],
+    ["/api/finance/transactions/other", "POST"],
+    ["/api/finance/shortcut", "GET"],
+    ["/api/finance/shortcut", "POST"],
+  ]) {
+    expect(proxy(new NextRequest(`https://life-os.example${path}`, { method })).status).toBe(401);
+  }
+});
