@@ -22,7 +22,7 @@ export default async function ProjectDetailPage({
   if (!proj) notFound();
 
   const [tasks, projects, priorities, contexts, counts] = await Promise.all([
-    fetchTasks({ projectId: id, status: "all" }),
+    fetchTasks({ projectId: id, status: "all", sort: "action_desc" }),
     db
       .select({ id: project.id, name: project.name })
       .from(project)
@@ -76,7 +76,7 @@ export default async function ProjectDetailPage({
         <Progress value={pct} />
       </section>
 
-      <TaskList tasks={tasks} />
+      <TaskList tasks={tasks} view="flat" />
     </div>
   );
 }

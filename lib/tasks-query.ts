@@ -6,7 +6,7 @@ import { context, priority, project, task, taskContext } from "@/db/schema/tasks
 import type { TaskStatus } from "@/db/schema/tasks";
 import type { TaskWithMeta } from "@/app/(tasks)/_components/TaskRow";
 
-export type TaskSort = "smart" | "due" | "created" | "title";
+export type TaskSort = "smart" | "due" | "created" | "title" | "action_desc";
 
 export type TaskFilters = {
   status?: TaskStatus | "active" | "all";
@@ -25,6 +25,8 @@ const DUE_ASC_NULLS_LAST = sql`${task.dueAt} ASC NULLS LAST`;
 
 function orderClauses(sort: TaskSort): SQL[] {
   switch (sort) {
+    case "action_desc":
+      return [sql`${task.actionAt} DESC NULLS LAST`, desc(task.createdAt), asc(task.id)];
     case "due":
       return [DUE_ASC_NULLS_LAST, desc(task.createdAt), asc(task.id)];
     case "created":
