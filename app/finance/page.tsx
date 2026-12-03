@@ -1,4 +1,5 @@
 import { getAvailableCash } from "@/modules/finance/read-models/available-cash";
+import { AccountLocationTotals } from "@/modules/finance/ui/components/account-location-totals";
 import { AvailableCash } from "@/modules/finance/ui/components/available-cash";
 import { transactionTypeLabels, transactionSourceLabels } from "@/modules/finance/ui/components/transaction-labels";
 import { FinancialValue } from "@/modules/finance/ui/components/finance-privacy";
@@ -64,6 +65,8 @@ export default async function DashboardPage() {
           label="Tok ovog meseca"
         />
       </section>
+
+      <AccountLocationTotals totals={dashboard.accountLocationTotals} />
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
         <section className="min-w-0 rounded-3xl border border-border bg-card p-5 sm:p-6">

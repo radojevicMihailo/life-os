@@ -11,6 +11,7 @@ import {
   journalTransactions,
 } from "../db/schema";
 import { listAccounts } from "./accounts";
+import { summarizeAccountLocations, type AccountLocationTotal } from "./account-location-totals";
 import { listBudgets } from "./budgets";
 import { canonicalDecimal, valuationKey } from "./common";
 import { listGoals } from "./goals";
@@ -18,6 +19,7 @@ import { listInvestments } from "./investments";
 import { listTransactions } from "./transactions";
 
 export interface DashboardReadModel {
+  accountLocationTotals: AccountLocationTotal[];
   cashFlow: {
     complete: boolean;
     expenseEur: string | null;
@@ -150,6 +152,7 @@ export async function getDashboard(
   }
 
   return {
+    accountLocationTotals: summarizeAccountLocations(accountView.groups.asset),
     budgets: budgets.items,
     cashFlow: {
       complete: netEur !== null,

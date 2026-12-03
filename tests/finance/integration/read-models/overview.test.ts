@@ -69,6 +69,24 @@ describe("finance overview read models", () => {
     await testDb?.close();
   }, TEST_DATABASE_TEARDOWN_TIMEOUT_MS);
 
+  it("adds dashboard location totals without counting them again in net worth", async () => {
+    const current = await createAccount(dependencies, { name: "Raffeisen EUR - tekući", classification: "asset", currencyCode: "EUR", subtype: "bank" });
+    const savings = await createAccount(dependencies, { name: "Raffeisen EUR - štednja", classification: "asset", currencyCode: "EUR", subtype: "savings" });
+    await recordTransaction(dependencies, { type: "opening_balance", accountId: current.id, amount: "100" });
+    await recordTransaction(dependencies, { type: "opening_balance", accountId: savings.id, amount: "200" });
+    await recordTransaction(dependencies, { type: "transfer", fromAccountId: current.id, toAccountId: savings.id, amount: "10" });
+
+    const dashboard = await getDashboard(dependencies, VALUATION_OPTIONS);
+    expect(dashboard.accountLocationTotals).toEqual([{
+      name: "Raffeisen EUR", currencyCode: "EUR", nativeBalance: "300",
+      accountNames: ["Raffeisen EUR - tekući", "Raffeisen EUR - štednja"],
+    }]);
+    expect(dashboard.netWorth.amount).toBe("300");
+    expect(dashboard.totals.assetsEur).toBe("300");
+    const accounts = await listAccounts(dependencies, VALUATION_OPTIONS);
+    expect(accounts.groups.asset.map((account) => account.nativeBalance)).toEqual(["90", "210"]);
+  });
+
   it("keeps archived funds out of the finance summary", async () => {
     const active = await createGoal(dependencies, { name: "Active", targetCurrencyCode: "EUR", targetAmount: "1000" });
     for (let i = 0; i < 4; i++) {
