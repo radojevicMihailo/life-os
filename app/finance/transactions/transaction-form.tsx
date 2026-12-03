@@ -12,19 +12,34 @@ import type { TransactionCorrectionDraft } from "@/modules/finance/read-models/t
 
 export type EditableTransaction = { id: string; type: string; description: string | null; occurredAt: Date; correctionDraft: TransactionCorrectionDraft };
 
-type Option = { id: string; name: string; classification: string; currencyCode?: string; isActive: boolean };
+type Option = { id: string; name: string; classification: string; currencyCode?: string; isActive: boolean; transactionCount?: number };
+
+function accountNameKey(name: string) {
+  return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function isRsdCash(account: Option) {
+  return account.currencyCode === "RSD" && accountNameKey(account.name) === "gotovina rsd";
+}
 
 const input = "mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground";
 
 export function TransactionForm({ accounts, categories, transaction }: { accounts: Option[]; categories: Option[]; transaction?: EditableTransaction }) {
+  const activeAccounts = accounts.filter((account) => account.isActive).sort((a, b) =>
+    Number(isRsdCash(b)) - Number(isRsdCash(a)) ||
+    (b.transactionCount ?? 0) - (a.transactionCount ?? 0) ||
+    a.name.localeCompare(b.name, "sr-Latn") || a.id.localeCompare(b.id),
+  );
+  const defaultAccountId = activeAccounts.find((account) =>
+    account.currencyCode === "RSD" && ["raiffeisen rsd tekuci", "raffeisen rsd tekuci"].includes(accountNameKey(account.name)),
+  )?.id ?? "";
   const draft = transaction?.correctionDraft;
   const [state, action, pending] = useActionState(transaction ? correctTransactionAction : createTransactionAction, undefined);
   const [operation, setOperation] = useState<string>(draft?.operation ?? "expense");
-  const [accountId, setAccountId] = useState(draft && "accountId" in draft ? draft.accountId : "");
+  const [accountId, setAccountId] = useState(draft && "accountId" in draft ? draft.accountId : transaction ? "" : defaultAccountId);
   const [fromAccountId, setFromAccountId] = useState(draft && "fromAccountId" in draft ? draft.fromAccountId : "");
   const [toAccountId, setToAccountId] = useState(draft && "toAccountId" in draft ? draft.toAccountId : "");
   const [conversionMethod, setConversionMethod] = useState<"toAmount" | "effectiveRate">("toAmount");
-  const activeAccounts = accounts.filter((account) => account.isActive);
   const activeCategories = categories.filter((category) => category.isActive);
   const standard = ["income", "expense", "opening_balance", "credit_card_purchase"].includes(operation);
   const transfer = ["transfer", "credit_card_repayment"].includes(operation);

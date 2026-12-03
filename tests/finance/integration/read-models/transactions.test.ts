@@ -9,6 +9,7 @@ import type {
 } from "@/modules/finance/application/ports";
 import { recordTransaction } from "@/modules/finance/application/transactions";
 import { listTransactions } from "@/modules/finance/read-models/transactions";
+import { getMutationOptions } from "@/modules/finance/read-models/forms";
 import { seedDatabase } from "@/modules/finance/db/seed";
 import type { UnitOfWork } from "@/modules/finance/db/unit-of-work";
 import { migrateDatabase } from "@/test/migration/finance-migrate";
@@ -188,6 +189,14 @@ describe("transactions read model", () => {
       toAccountId: cash.id,
       type: "receivable_repayment",
     });
+
+    const options = await getMutationOptions(dependencies);
+    const counts = new Map(options.accounts.map((account) => [account.id, account.transactionCount]));
+    expect(counts.get(cash.id)).toBe(9);
+    expect(counts.get(bank.id)).toBe(1);
+    expect(counts.get(savings.id)).toBe(2);
+    expect(counts.get(dollars.id)).toBe(1);
+    expect(counts.get(receivable.id)).toBe(2);
 
     await expect(
       listTransactions(dependencies, { accountId: bank.id }),

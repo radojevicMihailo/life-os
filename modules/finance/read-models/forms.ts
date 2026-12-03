@@ -1,11 +1,22 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 
 import type { ApplicationDependencies } from "../application/ports";
-import { accounts, categories, currencies, goals, instruments, investmentAccounts } from "../db/schema";
+import { accounts, categories, currencies, goals, instruments, investmentAccounts, journalPostings, journalTransactions } from "../db/schema";
 
 export async function getMutationOptions(dependencies: ApplicationDependencies) {
   return dependencies.unitOfWork.run(async (tx) => {
-    const accountRows = await tx.select({ id: accounts.id, name: accounts.name, classification: accounts.classification, currencyCode: accounts.currencyCode, isActive: accounts.isActive })
+    const accountRows = await tx.select({
+      id: accounts.id, name: accounts.name, classification: accounts.classification, currencyCode: accounts.currencyCode, isActive: accounts.isActive,
+      transactionCount: sql<number>`(
+        select count(distinct ${journalPostings.transactionId})
+        from ${journalPostings}
+        inner join ${journalTransactions} on ${journalTransactions}.${sql.identifier("id")} = ${journalPostings.transactionId}
+        where ${journalPostings.accountId} = ${accounts}.${sql.identifier("id")}
+          and ${journalTransactions.status} = 'posted'
+          and ${journalTransactions.correctedById} is null
+          and ${journalTransactions.type} <> 'correction'
+      )`.mapWith(Number),
+    })
       .from(accounts)
       .where(inArray(accounts.classification, ["asset", "liability", "receivable"]))
       .orderBy(asc(accounts.name));
