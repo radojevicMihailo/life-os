@@ -9,6 +9,7 @@ import {
   FolderKanban,
   ListTodo,
   Plane,
+  Podcast,
   Repeat,
   Settings2,
   StickyNote,
@@ -109,6 +110,13 @@ export const sections = {
     label: "Putovanja",
     icon: Plane,
     description: "Putovanja i planovi za sledeće destinacije.",
+    links: [],
+  },
+  podcasts: {
+    href: "/podcasts",
+    label: "Podkasti",
+    icon: Podcast,
+    description: "Liste podkasta i epizoda za slušanje.",
     links: [],
   },
 } satisfies Record<string, MainSection>;

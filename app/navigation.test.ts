@@ -27,7 +27,7 @@ function renderStream(node: ReactNode): Promise<string> {
 }
 it("shows only main sections in the sidebar", () => {
   const html = renderToStaticMarkup(createElement(NavTree));
-  for (const href of ["/task-manager", "/finance", "/physical", "/habits", "/goals", "/notes", "/meals", "/travels"]) expect(html).toContain(`href="${href}"`);
+  for (const href of ["/task-manager", "/finance", "/physical", "/habits", "/goals", "/notes", "/meals", "/travels", "/podcasts"]) expect(html).toContain(`href="${href}"`);
   expect(html).not.toContain("aria-expanded=");
 });
 it("streams the dashboard with priority actions, chronological agenda, and a quick-add menu", async () => {
