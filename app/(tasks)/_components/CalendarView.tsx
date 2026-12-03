@@ -11,6 +11,8 @@ import {
   format,
   isSameDay,
   isSameMonth,
+  parseISO,
+  startOfDay,
   startOfMonth,
   startOfWeek,
 } from "date-fns";
@@ -196,16 +198,37 @@ export function CalendarView({
   const byDay = useMemo(() => {
     const map = new Map<string, CalendarItem[]>();
     for (const it of items) {
-      const k = format(new Date(it.dateISO), "yyyy-MM-dd");
-      const list = map.get(k) ?? [];
-      list.push(it);
-      map.set(k, list);
+      // Google all-day dates are calendar dates, encoded as UTC midnight by our API.
+      const dateOnly = isGcal(it) && !it.hasTime;
+      const start = dateOnly ? parseISO(it.dateISO.slice(0, 10)) : new Date(it.dateISO);
+      const end = it.endISO
+        ? dateOnly ? parseISO(it.endISO.slice(0, 10)) : new Date(it.endISO)
+        : null;
+      for (const day of days) {
+        const dayStart = startOfDay(day);
+        const dayEnd = addDays(dayStart, 1);
+        // End is exclusive: an event ending at midnight does not occupy the next day.
+        const overlaps = end && end > start
+          ? start < dayEnd && end > dayStart
+          : isSameDay(start, day);
+        if (!overlaps) continue;
+        const k = format(day, "yyyy-MM-dd");
+        const list = map.get(k) ?? [];
+        list.push(it.hasTime ? {
+          ...it,
+          dateISO: new Date(Math.max(start.getTime(), dayStart.getTime())).toISOString(),
+          endISO: end && end > start
+            ? new Date(Math.min(end.getTime(), dayEnd.getTime())).toISOString()
+            : it.endISO,
+        } : it);
+        map.set(k, list);
+      }
     }
     for (const list of map.values()) {
       list.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
     }
     return map;
-  }, [items]);
+  }, [items, days]);
 
   function shift(dir: -1 | 1) {
     setCursor((c) => (
