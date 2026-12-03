@@ -2,6 +2,7 @@ import {
   Activity,
   BarChart3,
   CalendarDays,
+  CalendarRange,
   CheckSquare,
   ClipboardList,
   Dumbbell,
@@ -78,7 +79,9 @@ export const sections = {
     label: "Ciljevi",
     icon: Target,
     description: "Važni ciljevi kroz vreme.",
-    links: [],
+    links: [
+      { href: "/goals/1-6-4", label: "Metod 1–6–4", icon: CalendarRange, description: "Misogi, mini avanture i nove navike." },
+    ],
   },
   notes: {
     href: "/notes",
