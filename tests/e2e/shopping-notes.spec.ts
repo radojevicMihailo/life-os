@@ -6,7 +6,7 @@ test.use({
   viewport: { width: 390, height: 844 },
 });
 
-test("shopping list supports quick entry, automatic saving, unchecking and clearing purchases", async ({ page }) => {
+test("lists support quick entry, automatic saving, unchecking and clearing checked items", async ({ page }) => {
   await page.goto("/access");
   await page.getByLabel("Lozinka").fill(process.env.LIFE_OS_E2E_PASSWORD ?? "life-os-disposable-smoke-password-2026");
   await page.getByRole("button", { name: "Prijavi se" }).click();
@@ -15,8 +15,8 @@ test("shopping list supports quick entry, automatic saving, unchecking and clear
   await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(page).toHaveURL(/\/notes\/[\w-]+$/);
   const title = page.getByLabel("Naslov", { exact: true });
-  await expect(title).toHaveValue(/^Kupovina/);
-  const product = page.getByRole("textbox", { name: "Dodaj proizvod" });
+  await expect(title).toHaveValue(/^Lista · \d/);
+  const product = page.getByRole("textbox", { name: "Dodaj stavku", exact: true });
   await expect(product).toBeFocused();
   for (const text of ["Mleko", "Hleb", "Jaja"]) {
     await product.fill(text);
@@ -24,34 +24,34 @@ test("shopping list supports quick entry, automatic saving, unchecking and clear
     await expect(product).toHaveValue("");
     await expect(product).toBeFocused();
   }
-  await expect(page.getByRole("textbox", { name: "Proizvod", exact: true })).toHaveCount(3);
+  await expect(page.getByRole("textbox", { name: "Stavka", exact: true })).toHaveCount(3);
   const listTitle = `Kupovina test ${Date.now()}`;
   await title.fill(listTitle);
   await expect(page.getByRole("status").filter({ hasText: "Sačuvano" })).toBeVisible();
   await page.reload();
   await expect(title).toHaveValue(listTitle);
-  await page.getByRole("checkbox", { name: "Kupljeno: Mleko" }).click();
-  const purchased = page.getByRole("region", { name: "Kupljeno" });
-  await expect(purchased.getByRole("textbox", { name: "Proizvod", exact: true })).toHaveValue("Mleko");
-  await expect(page.getByRole("region", { name: "Za kupovinu" }).getByRole("textbox", { name: "Proizvod", exact: true })).toHaveCount(2);
+  await page.getByRole("checkbox", { name: "Označi stavku Mleko", exact: true }).click();
+  const checkedItems = page.getByRole("region", { name: "Označene stavke", exact: true });
+  await expect(checkedItems.getByRole("textbox", { name: "Stavka", exact: true })).toHaveValue("Mleko");
+  await expect(page.getByRole("region", { name: "Preostale stavke", exact: true }).getByRole("textbox", { name: "Stavka", exact: true })).toHaveCount(2);
   await page.screenshot({ path: test.info().outputPath("shopping-list-mobile.png"), fullPage: true });
   await page.reload();
-  await expect(page.getByRole("checkbox", { name: "Kupljeno: Mleko" })).toBeChecked();
-  await page.getByRole("checkbox", { name: "Kupljeno: Mleko" }).click();
-  await expect(page.getByRole("region", { name: "Za kupovinu" }).getByRole("textbox", { name: "Proizvod", exact: true })).toHaveCount(3);
-  await page.getByRole("checkbox", { name: "Kupljeno: Mleko" }).click();
-  await page.getByRole("button", { name: "Obriši kupljeno" }).click();
-  await expect(page.getByRole("textbox", { name: "Proizvod", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("checkbox", { name: "Označi stavku Mleko", exact: true })).toBeChecked();
+  await page.getByRole("checkbox", { name: "Označi stavku Mleko", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Preostale stavke", exact: true }).getByRole("textbox", { name: "Stavka", exact: true })).toHaveCount(3);
+  await page.getByRole("checkbox", { name: "Označi stavku Mleko", exact: true }).click();
+  await page.getByRole("button", { name: "Obriši označene", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Stavka", exact: true })).toHaveCount(2);
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Proizvod", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("textbox", { name: "Stavka", exact: true })).toHaveCount(2);
   await page.getByRole("button", { name: "Opcije za Hleb" }).click();
-  await page.getByRole("menuitem", { name: "Obriši proizvod" }).click();
-  await expect(page.getByRole("textbox", { name: "Proizvod", exact: true })).toHaveCount(1);
-  const remaining = page.getByRole("textbox", { name: "Proizvod", exact: true });
+  await page.getByRole("menuitem", { name: "Obriši stavku", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Stavka", exact: true })).toHaveCount(1);
+  const remaining = page.getByRole("textbox", { name: "Stavka", exact: true });
   await remaining.fill("Jaja 10 kom");
   await remaining.press("Enter");
   await expect(product).toBeFocused();
-  await expect(page.getByRole("checkbox", { name: "Kupljeno: Jaja 10 kom" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Označi stavku Jaja 10 kom", exact: true })).toBeVisible();
   await page.reload();
   await expect(remaining).toHaveValue("Jaja 10 kom");
   for (const width of [360, 390, 430]) {
@@ -96,8 +96,8 @@ test("failed saves retain the title and products for retry", async ({ page }) =>
   await page.getByRole("button", { name: "Pokušaj ponovo" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Sačuvano" })).toBeVisible();
   failWrites = true;
-  await page.getByRole("textbox", { name: "Dodaj proizvod" }).fill("Sir");
-  await page.getByRole("textbox", { name: "Dodaj proizvod" }).press("Enter");
+  await page.getByRole("textbox", { name: "Dodaj stavku", exact: true }).fill("Sir");
+  await page.getByRole("textbox", { name: "Dodaj stavku", exact: true }).press("Enter");
   const failed = page.getByRole("alert").filter({ hasText: "Nije sačuvano: Sir" });
   await expect(failed).toBeVisible();
   failWrites = false;
@@ -105,16 +105,16 @@ test("failed saves retain the title and products for retry", async ({ page }) =>
   await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(failed).toBeVisible();
   await failed.getByRole("button", { name: "Pokušaj ponovo" }).click();
-  await expect(page.getByRole("checkbox", { name: "Kupljeno: Sir" })).toBeEnabled();
+  await expect(page.getByRole("checkbox", { name: "Označi stavku Sir", exact: true })).toBeEnabled();
   await page.reload();
   await expect(page.getByLabel("Naslov", { exact: true })).toHaveValue(title);
-  await expect(page.getByRole("textbox", { name: "Proizvod", exact: true })).toHaveValue("Sir");
+  await expect(page.getByRole("textbox", { name: "Stavka", exact: true })).toHaveValue("Sir");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Obriši belešku", exact: true }).click();
   await expect(page).toHaveURL("/notes");
 });
 
-test("switching a draft note to shopping and immediately renaming preserves its body", async ({ page }) => {
+test("switching a draft note to a list and immediately renaming preserves its body", async ({ page }) => {
   await page.goto("/access");
   await page.getByLabel("Lozinka").fill(process.env.LIFE_OS_E2E_PASSWORD ?? "life-os-disposable-smoke-password-2026");
   await page.getByRole("button", { name: "Prijavi se" }).click();

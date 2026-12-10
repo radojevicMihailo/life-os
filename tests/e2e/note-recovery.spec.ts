@@ -73,28 +73,28 @@ test("discarding a recovered draft preserves server content", async ({ page }) =
   await removeNote(page);
 });
 
-test("failed product text survives movement between sections and browser Back", async ({ page }) => {
+test("unsaved item text survives movement between sections and browser Back", async ({ page }) => {
   await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(page).toHaveURL(/\/notes\/[\w-]+$/);
   const notePath = new URL(page.url()).pathname;
-  const addProduct = page.getByRole("textbox", { name: "Dodaj proizvod", exact: true });
+  const addProduct = page.getByRole("textbox", { name: "Dodaj stavku", exact: true });
   await addProduct.fill("Mleko");
   await addProduct.press("Enter");
-  await expect(page.getByRole("checkbox", { name: "Kupljeno: Mleko", exact: true })).toBeEnabled();
+  await expect(page.getByRole("checkbox", { name: "Označi stavku Mleko", exact: true })).toBeEnabled();
   await failWrites(page);
-  const product = page.getByRole("textbox", { name: "Proizvod", exact: true });
+  const product = page.getByRole("textbox", { name: "Stavka", exact: true });
   await product.fill("Mleko 2 litra");
   await expect(page.getByRole("button", { name: "Ponovi čuvanje", exact: true })).toBeVisible();
-  await page.getByRole("checkbox", { name: "Kupljeno: Mleko", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Označi stavku Mleko", exact: true }).click();
   await expect(product).toHaveValue("Mleko 2 litra");
   await page.goBack();
   await expect(page).toHaveURL("/notes");
   await page.goto(notePath);
-  const recovery = page.getByRole("alert").filter({ hasText: "Pronađen je nesačuvan tekst proizvoda" });
+  const recovery = page.getByRole("alert").filter({ hasText: "Pronađen je nesačuvan tekst stavke" });
   await expect(recovery).toContainText("Mleko 2 litra");
   await page.unroute("**/*");
   await recovery.getByRole("button", { name: "Obnovi tekst i sačuvaj" }).click();
-  await expect(page.getByRole("checkbox", { name: "Kupljeno: Mleko 2 litra", exact: true })).toBeEnabled();
+  await expect(page.getByRole("checkbox", { name: "Označi stavku Mleko 2 litra", exact: true })).toBeEnabled();
   await page.reload();
   await expect(product).toHaveValue("Mleko 2 litra");
   await expect(recovery).toHaveCount(0);
@@ -106,7 +106,7 @@ test("failed additions and unsubmitted input survive browser Back without automa
   await expect(page).toHaveURL(/\/notes\/[\w-]+$/);
   const notePath = new URL(page.url()).pathname;
   await failWrites(page);
-  const input = page.getByRole("textbox", { name: "Dodaj proizvod", exact: true });
+  const input = page.getByRole("textbox", { name: "Dodaj stavku", exact: true });
   await input.fill("Sir za oporavak");
   await input.press("Enter");
   const failed = page.getByRole("alert").filter({ hasText: "Nije sačuvano: Sir za oporavak" });
@@ -119,9 +119,9 @@ test("failed additions and unsubmitted input survive browser Back without automa
   await expect(failed).toBeVisible();
   await expect(input).toHaveValue("Jogurt još nije poslat");
   // Reopening a pending addition offers a decision, and makes no new request.
-  await expect(page.getByRole("textbox", { name: "Proizvod", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Stavka", exact: true })).toHaveCount(0);
   await failed.getByRole("button", { name: "Pokušaj ponovo", exact: true }).click();
-  await expect(page.getByRole("checkbox", { name: "Kupljeno: Sir za oporavak", exact: true })).toBeEnabled();
+  await expect(page.getByRole("checkbox", { name: "Označi stavku Sir za oporavak", exact: true })).toBeEnabled();
   await expect(input).toHaveValue("Jogurt još nije poslat");
   await page.reload();
   await expect(failed).toHaveCount(0);

@@ -157,9 +157,9 @@ export function TodoItems({ noteId, items, saveRef }: { noteId: string; items: T
     return (
       <div key={item.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-border px-3 py-2">
         <Checkbox className="size-6 shrink-0" checked={item.done} disabled={saving}
-          aria-label={`Kupljeno: ${item.text}`}
+          aria-label={`Označi stavku ${item.text}`}
           onCheckedChange={(checked) => run(() => toggleItem({ id: item.id, done: Boolean(checked) }), { type: "toggle", id: item.id, done: Boolean(checked) })} />
-        <Input aria-label="Proizvod" value={texts[item.id] ?? item.text} maxLength={1000} disabled={saving || Boolean(recoveries[item.id])}
+        <Input aria-label="Stavka" value={texts[item.id] ?? item.text} maxLength={1000} disabled={saving || Boolean(recoveries[item.id])}
           onChange={(event) => saveText(item.id, event.target.value)}
           onBlur={() => { void textSaves.current.get(item.id)?.flush(); }}
           onKeyDown={(event) => {
@@ -169,7 +169,7 @@ export function TodoItems({ noteId, items, saveRef }: { noteId: string; items: T
         {textStates[item.id] === "error" ? <Button type="button" variant="outline" size="sm" onClick={() => { void textSaves.current.get(item.id)?.flush(); }}>Ponovi čuvanje</Button> : null}
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" disabled={saving} aria-label={`Opcije za ${item.text}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end"><DropdownMenuItem variant="destructive" onSelect={() => run(() => removeProducts([item.id], () => deleteItem({ id: item.id })), { type: "delete", id: item.id })}><Trash2 /> Obriši proizvod</DropdownMenuItem></DropdownMenuContent>
+          <DropdownMenuContent align="end"><DropdownMenuItem variant="destructive" onSelect={() => run(() => removeProducts([item.id], () => deleteItem({ id: item.id })), { type: "delete", id: item.id })}><Trash2 /> Obriši stavku</DropdownMenuItem></DropdownMenuContent>
         </DropdownMenu>
       </div>
     );
@@ -178,26 +178,26 @@ export function TodoItems({ noteId, items, saveRef }: { noteId: string; items: T
   return (
     <div className="space-y-5">
       <form onSubmit={(event) => { event.preventDefault(); add(); }} className="flex items-center gap-2">
-        <Input ref={inputRef} autoFocus aria-label="Dodaj proizvod" value={draft} maxLength={1000}
-          onChange={(event) => { setDraft(event.target.value); pendingAdds.setInput(event.target.value); }} placeholder="Dodaj proizvod i pritisni Enter" className="h-12 min-w-0 flex-1" />
-        <Button type="submit" size="icon" className="size-12 shrink-0" disabled={!draft.trim()} aria-label="Dodaj proizvod u listu"><Plus className="size-5" /></Button>
+        <Input ref={inputRef} autoFocus aria-label="Dodaj stavku" value={draft} maxLength={1000}
+          onChange={(event) => { setDraft(event.target.value); pendingAdds.setInput(event.target.value); }} placeholder="Dodaj stavku i pritisni Enter" className="h-12 min-w-0 flex-1" />
+        <Button type="submit" size="icon" className="size-12 shrink-0" disabled={!draft.trim()} aria-label="Dodaj stavku u listu"><Plus className="size-5" /></Button>
       </form>
       {Object.entries(recoveries).map(([id, recovery]) => <div key={id} role="alert" className="space-y-2 rounded-xl border border-border p-3 text-sm">
-        <p>{recovery.conflict ? "Proizvod je promenjen na serveru. Obnova zamenjuje sačuvani tekst nacrtom:" : "Pronađen je nesačuvan tekst proizvoda:"} <strong>{recovery.value || "(prazan tekst)"}</strong></p>
-        <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => { saveText(id, recovery.value); setRecoveries((current) => { const next = { ...current }; delete next[id]; return next; }); }}>Obnovi tekst i sačuvaj</Button><Button variant="outline" size="sm" onClick={() => { draftStores.current.get(id)?.discard(); setRecoveries((current) => { const next = { ...current }; delete next[id]; return next; }); }}>Odbaci nacrt proizvoda</Button></div>
+        <p>{recovery.conflict ? "Stavka je promenjena na serveru. Ako obnoviš nacrt, on će zameniti sačuvani tekst." : "Pronađen je nesačuvan tekst stavke."} <strong className="block">{recovery.value || "(prazan tekst)"}</strong></p>
+        <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => { saveText(id, recovery.value); setRecoveries((current) => { const next = { ...current }; delete next[id]; return next; }); }}>Obnovi tekst i sačuvaj</Button><Button variant="outline" size="sm" onClick={() => { draftStores.current.get(id)?.discard(); setRecoveries((current) => { const next = { ...current }; delete next[id]; return next; }); }}>Odbaci nacrt stavke</Button></div>
       </div>)}
-      {failedAdds.length > 0 ? <p className="text-sm text-muted-foreground">Čuvanje ovih proizvoda nije potvrđeno. Proveri listu pre ponavljanja da ne dodaš isti proizvod dvaput.</p> : null}
+      {failedAdds.length > 0 ? <p className="text-sm text-muted-foreground">Čuvanje ovih stavki nije potvrđeno. Proveri listu pre ponavljanja da ne dodaš istu stavku dvaput.</p> : null}
       {failedAdds.map((item) => <div key={item.id} role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive"><span>Nije sačuvano: {item.text}</span><Button variant="outline" size="sm" disabled={pending} onClick={() => add(item.text, item.id)}>Pokušaj ponovo</Button><Button variant="ghost" size="sm" onClick={() => { pendingAdds.remove(item.id); changeFailedAdds((current) => current.filter((failed) => failed.id !== item.id)); }}>Odbaci</Button></div>)}
-      <section aria-label="Za kupovinu" className="space-y-2">
-        <h2 className="text-sm font-medium text-muted-foreground">Za kupovinu · {remaining.length}</h2>
+      <section aria-label="Preostale stavke" className="space-y-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Preostale stavke · {remaining.length}</h2>
         {remaining.map(row)}
-        {remaining.length === 0 ? <p className="py-3 text-sm text-muted-foreground">{purchased.length > 0 ? "Sve je kupljeno." : "Lista je prazna. Dodaj prvi proizvod."}</p> : null}
+        {remaining.length === 0 ? <p className="py-3 text-sm text-muted-foreground">{purchased.length > 0 ? "Sve stavke su označene." : "Lista je prazna. Dodaj prvu stavku."}</p> : null}
       </section>
-      {purchased.length > 0 ? <section aria-label="Kupljeno" className="space-y-2 border-t border-border pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-medium text-muted-foreground">Kupljeno · {purchased.length}</h2><Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => removeProducts(purchased.map((item) => item.id), () => clearDoneItems({ noteId })), { type: "clear" })}><Trash2 className="size-4" /> Obriši kupljeno</Button></div>
+      {purchased.length > 0 ? <section aria-label="Označene stavke" className="space-y-2 border-t border-border pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-medium text-muted-foreground">Označene stavke · {purchased.length}</h2><Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => removeProducts(purchased.map((item) => item.id), () => clearDoneItems({ noteId })), { type: "clear" })}><Trash2 className="size-4" /> Obriši označene</Button></div>
         {purchased.map(row)}
       </section> : null}
-      <p role="status" className="text-xs text-muted-foreground">{Object.values(textStates).includes("error") ? "Tekst proizvoda nije sačuvan. Ispravi unos ili ponovi čuvanje." : pending || Object.values(textStates).includes("saving") ? "Čuvanje proizvoda…" : "Proizvodi se automatski čuvaju."}</p>
+      <p role="status" className="text-xs text-muted-foreground">{Object.values(textStates).includes("error") ? "Tekst stavke nije sačuvan. Ispravi unos ili ponovi čuvanje." : pending || Object.values(textStates).includes("saving") ? "Čuvanje stavki…" : "Stavke se automatski čuvaju."}</p>
     </div>
   );
 }

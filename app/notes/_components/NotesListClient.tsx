@@ -27,7 +27,7 @@ export function NotesListClient({ notes, categories, filters, hasMore, createOpe
 
   function newNote(kind: NoteKind) {
     startTransition(async () => {
-      const title = kind === "todo" ? `Kupovina · ${new Intl.DateTimeFormat("sr-Latn-RS").format(new Date())}` : "Nova beleška";
+      const title = kind === "todo" ? `${noteKindLabel.todo} · ${new Intl.DateTimeFormat("sr-Latn-RS").format(new Date())}` : "Nova beleška";
       const r = await createNote({ title, kind });
       if (r.ok) router.push(`/notes/${r.data.id}`);
       else toast.error(r.error);
