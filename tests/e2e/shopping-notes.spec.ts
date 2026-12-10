@@ -12,7 +12,7 @@ test("shopping list supports quick entry, automatic saving, unchecking and clear
   await page.getByRole("button", { name: "Prijavi se" }).click();
   await expect(page).toHaveURL("/");
   await page.goto("/notes");
-  await page.getByRole("button", { name: "Nova lista za kupovinu" }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(page).toHaveURL(/\/notes\/[\w-]+$/);
   const title = page.getByLabel("Naslov", { exact: true });
   await expect(title).toHaveValue(/^Kupovina/);
@@ -67,7 +67,7 @@ test("shopping list supports quick entry, automatic saving, unchecking and clear
   await page.getByRole("link", { name: "Nazad na beleške" }).click();
   await page.getByRole("link", { name: new RegExp(`${listTitle} gotovo`) }).click();
   await expect(page.getByRole("button", { name: "Slobodna beleška", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Lista za kupovinu", exact: true }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await page.getByRole("link", { name: "Nazad na beleške" }).click();
   await page.getByRole("link", { name: new RegExp(`${listTitle} gotovo`) }).click();
   await expect(remaining).toHaveValue("Jaja 10 kom");
@@ -82,7 +82,7 @@ test("failed saves retain the title and products for retry", async ({ page }) =>
   await page.getByRole("button", { name: "Prijavi se" }).click();
   await expect(page).toHaveURL("/");
   await page.goto("/notes");
-  await page.getByRole("button", { name: "Nova lista za kupovinu" }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(page).toHaveURL(/\/notes\/[\w-]+$/);
   let failWrites = true;
   await page.route("**/notes/*", (route) => {
@@ -102,7 +102,7 @@ test("failed saves retain the title and products for retry", async ({ page }) =>
   await expect(failed).toBeVisible();
   failWrites = false;
   await page.getByRole("button", { name: "Slobodna beleška", exact: true }).click();
-  await page.getByRole("button", { name: "Lista za kupovinu", exact: true }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(failed).toBeVisible();
   await failed.getByRole("button", { name: "Pokušaj ponovo" }).click();
   await expect(page.getByRole("checkbox", { name: "Kupljeno: Sir" })).toBeEnabled();
@@ -126,7 +126,7 @@ test("switching a draft note to shopping and immediately renaming preserves its 
   await page.getByRole("textbox", { name: "Sadržaj beleške u Markdown formatu" }).fill("Spisak za vikend");
   await page.clock.install({ time: new Date("2026-10-12T12:00:00Z") });
   await page.clock.pauseAt(new Date("2026-10-12T12:00:01Z"));
-  await page.getByRole("button", { name: "Lista za kupovinu", exact: true }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await page.getByLabel("Naslov", { exact: true }).fill("Kupovina sa beleškom");
   await page.getByRole("link", { name: "Nazad na beleške" }).click();
   await page.locator(`a[href="${notePath}"]`).click();

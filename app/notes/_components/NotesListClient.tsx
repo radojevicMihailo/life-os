@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { createNote } from "../_actions/notes";
-import type { NoteKind } from "@/db/schema/notes";
+import { type NoteKind, noteKindLabel } from "@/db/schema/notes";
 import { NoteListRow, type NoteListItem } from "./NoteListRow";
 
 export function NotesListClient({ notes, categories, filters, hasMore, createOpen }: { notes: NoteListItem[]; categories: { id: string; name: string }[]; filters: NoteListFilters; hasMore: boolean; createOpen: boolean }) {
@@ -37,9 +37,9 @@ export function NotesListClient({ notes, categories, filters, hasMore, createOpe
   return (
     <div className="space-y-4">
       <Dialog open={createOpen} onOpenChange={(open) => { if (!open) router.replace(noteListHref(filters, filters.page)); }}>
-        <DialogContent><DialogHeader><DialogTitle>Nova beleška</DialogTitle><DialogDescription>Izaberi belešku za pisanje ili listu za kupovinu.</DialogDescription></DialogHeader>
+        <DialogContent><DialogHeader><DialogTitle>Nova beleška</DialogTitle><DialogDescription>Izaberi slobodnu belešku ili listu.</DialogDescription></DialogHeader>
           <Button onClick={() => newNote("free")} disabled={pending}><StickyNote className="size-4" /> Slobodna beleška</Button>
-          <Button onClick={() => newNote("todo")} disabled={pending} variant="outline"><ListChecks className="size-4" /> Lista za kupovinu</Button>
+          <Button onClick={() => newNote("todo")} disabled={pending} variant="outline"><ListChecks className="size-4" />{noteKindLabel.todo}</Button>
         </DialogContent>
       </Dialog>
       <div className="flex flex-wrap items-center gap-3">
@@ -49,7 +49,7 @@ export function NotesListClient({ notes, categories, filters, hasMore, createOpe
           <Button type="submit" variant="outline">Pretraži</Button>
         </form>
         <Button onClick={() => newNote("free")} disabled={pending}><StickyNote className="size-4" /> Slobodna beleška</Button>
-        <Button onClick={() => newNote("todo")} disabled={pending} variant="outline"><ListChecks className="size-4" /> Nova lista za kupovinu</Button>
+        <Button onClick={() => newNote("todo")} disabled={pending} variant="outline"><ListChecks className="size-4" />{noteKindLabel.todo}</Button>
       </div>
       {categories.length > 0 ? <div className="flex flex-wrap gap-2"><Button asChild size="sm" variant={filters.category === "all" ? "default" : "outline"}><Link href={noteListHref({ ...filters, category: "all" })}>Sve kategorije</Link></Button>{categories.map((category) => <Button key={category.id} asChild size="sm" variant={filters.category === category.id ? "default" : "outline"}><Link href={noteListHref({ ...filters, category: category.id })}>{category.name}</Link></Button>)}</div> : null}
       {notes.length === 0 ? (

@@ -74,7 +74,7 @@ test("discarding a recovered draft preserves server content", async ({ page }) =
 });
 
 test("failed product text survives movement between sections and browser Back", async ({ page }) => {
-  await page.getByRole("button", { name: "Nova lista za kupovinu" }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(page).toHaveURL(/\/notes\/[\w-]+$/);
   const notePath = new URL(page.url()).pathname;
   const addProduct = page.getByRole("textbox", { name: "Dodaj proizvod", exact: true });
@@ -102,7 +102,7 @@ test("failed product text survives movement between sections and browser Back", 
 });
 
 test("failed additions and unsubmitted input survive browser Back without automatic retries", async ({ page }) => {
-  await page.getByRole("button", { name: "Nova lista za kupovinu" }).click();
+  await page.getByRole("button", { name: "Lista", exact: true }).click();
   await expect(page).toHaveURL(/\/notes\/[\w-]+$/);
   const notePath = new URL(page.url()).pathname;
   await failWrites(page);
