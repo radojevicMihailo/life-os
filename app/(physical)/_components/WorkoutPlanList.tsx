@@ -10,10 +10,13 @@ export function WorkoutPlanList({ rows }: { rows: WorkoutPlanListRow[] }) {
         <li key={p.id}>
           <Link href={`/plans/workouts/${p.id}`}>
             <Card className="px-4 py-3 hover:bg-accent">
-              <div className="flex items-center justify-between">
-                <div className="text-sm font-medium">{p.name}</div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="break-words text-sm font-medium">{p.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  {p.blocks ? `${p.blocks.items.length} delova` : `${p.exerciseCount} vežbi`}
+                  {p.blocks?.garminWorkoutId && <span className="mr-2 rounded bg-primary/10 px-2 py-1 font-medium text-primary">Garmin</span>}
+                  {p.blocks?.items.length && p.blocks.items.every(b => b.details.setTargets)
+                    ? `Serija ukupno · ${p.blocks.items.reduce((n, b) => n + b.details.setTargets!.length, 0)}`
+                    : p.blocks ? `${p.blocks.items.length} delova` : `${p.exerciseCount} vežbi`}
                 </div>
               </div>
               {p.notes ? (

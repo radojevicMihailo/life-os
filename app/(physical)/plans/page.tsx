@@ -8,8 +8,8 @@ export default function PlansPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Plans</h1>
-        <p className="text-sm text-muted-foreground">Workout templates and training splits.</p>
+        <h1 className="text-2xl font-semibold">Planovi</h1>
+        <p className="text-sm text-muted-foreground">Šabloni treninga i rasporedi po danima.</p>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Link href="/plans/workouts">
@@ -17,8 +17,8 @@ export default function PlansPage() {
             <div className="flex items-center gap-3">
               <Dumbbell className="h-6 w-6" />
               <div>
-                <div className="text-base font-medium">Workout plans</div>
-                <p className="text-xs text-muted-foreground">Gym templates: exercises and set counts.</p>
+                <div className="text-base font-medium">Planovi treninga</div>
+                <p className="text-xs text-muted-foreground">Napravi šablon ili uvezi trening snage iz Garmin Connecta.</p>
               </div>
             </div>
           </Card>

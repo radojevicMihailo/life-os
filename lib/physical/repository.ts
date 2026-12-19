@@ -67,6 +67,7 @@ export async function saveWorkoutPlan(database:PhysicalDb,raw:unknown,id?:string
  return database.transaction(async tx=>{
   await tx.execute(sql`SELECT pg_advisory_xact_lock(8192001)`);
   const [existing]=id?await tx.select().from(workoutPlan).where(eq(workoutPlan.id,id)).for("update"):[];
+  if(existing?.blocks?.garminWorkoutId && data.blocks)data.blocks.garminWorkoutId=existing.blocks.garminWorkoutId;
   if(id&&!existing)throw new TrainingInputError("Šablon více ne postoji.");
   const exerciseIds=[...new Set(data.blocks?data.blocks.items.flatMap(b=>b.exerciseId?[b.exerciseId]:[]):data.exercises.map(e=>e.exerciseId))];
   const catalog=exerciseIds.length?await tx.select().from(exercise).where(inArray(exercise.id,exerciseIds)):[];

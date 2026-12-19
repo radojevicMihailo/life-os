@@ -41,6 +41,16 @@ pnpm dev           # http://localhost:3000
 
 Future modules will live under their own route groups.
 
+## Uvoz Garmin planova treninga
+
+1. U [Garmin Connectu](https://connect.garmin.com/app/workouts) otvori sačuvani trening snage (Strength). Nezavisni Chrome dodatak [Share your Garmin Connect workout](https://chromewebstore.google.com/detail/share-your-garmin-connect/kdpolhnlnkengkmfncjdbfdehglepmff) dodaje dugme **Download** za preuzimanje JSON fajla.
+2. U Life OS otvori **Aktivnosti → Planovi → Planovi treninga → Uvezi iz Garmina** (`/plans/workouts/garmin`). Izaberi do 20 fajlova ili nalepi JSON jednog plana. Uputstvo za kopiranje bez dodatka nalazi se pod **Nalepi JSON plana**.
+3. Proveri serije i pauze. U **Katalogu vežbi** poveži drugačije nazive sa postojećim vežbama. Nove vežbe se dodaju pri čuvanju. Označi željene planove i sačuvaj ih.
+
+Uvoz je ručan. Za isti Garmin ID ažuriranje moraš posebno da označiš. Time se menjaju naziv, uputstva i vežbe u postojećem planu, a ranije aktivnosti ostaju sačuvane. Bez Garmin ID-a duplikat naziva traži preimenovanje.
+
+Uvoz podržava grupe sa zadatim brojem ponavljanja, težinu po seriji, beleške, ponavljanja, vreme i završetak na LAP. Za vežbu jednom rukom možeš u Garmin belešku upisati „8 po ruci“. Kada u Life OS beležiš rezultat sa uključenom opcijom **Po strani**, unesi broj za jednu ruku.
+
 ## Layout
 
 ```

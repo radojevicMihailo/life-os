@@ -3,8 +3,19 @@ import { eq,sql } from "drizzle-orm";
 import { db } from "@/db";
 import { workoutPlan } from "@/db/schema/physical";
 import { saveWorkoutPlan } from "@/lib/physical/repository";
+import { saveGarminPlans } from "@/lib/physical/garminRepository";
 import { authorizePhysicalAction,physicalActionError } from "@/lib/physical/actionAccess";
 import { revalidatePhysicalRoutes } from "./_revalidate";
+export async function importGarminPlans(raw: unknown) {
+ try {
+  await authorizePhysicalAction();
+  const ids = await saveGarminPlans(db, raw);
+  revalidatePhysicalRoutes();
+  return { ok: true as const, data: { ids } };
+ } catch (error) {
+  return physicalActionError(error);
+ }
+}
 export async function createWorkoutPlan(raw:unknown){
  try{await authorizePhysicalAction();const id=await saveWorkoutPlan(db,raw);revalidatePhysicalRoutes({workoutPlanId:id});return {ok:true as const,data:{id}};}catch(error){return physicalActionError(error);}
 }

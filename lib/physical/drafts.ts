@@ -20,6 +20,7 @@ export function planFromActivity(source:ActivityDraft,resultsAsTargets:boolean):
  }
  }
  const {status,...details}=structuredClone(b.details);void status;
+ if(resultsAsTargets&&status==="done"&&Array.isArray(b.values.sets)&&b.values.sets.length)delete details.setTargets;
  if(b.kind==="interval"&&resultsAsTargets&&b.details.status==="done"&&Array.isArray(b.values.segments))details.intervalTargets=structuredClone(b.values.segments);
  return {kind:b.kind,exerciseId:b.exerciseId,sortOrder:b.sortOrder,tagIds:[...b.tagIds],values:Object.fromEntries(Object.entries(b.values).filter(([k])=>!actualKeys.has(k))),details:{...details,targets}};
  })};
