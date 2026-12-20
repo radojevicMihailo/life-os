@@ -87,3 +87,11 @@ describe("formatRemaining", () => {
     expect(formatRemaining(90 * 60_000)).toBe("90:00");
   });
 });
+
+it("uses a routine's duration only for the current work session", () => {
+  const state = { ...defaultState(), routineFocus: { key: "step", minutes: 12 } };
+  expect(remainingMs(state, 0)).toBe(12 * 60_000);
+  const rest = advancePhase(state);
+  expect(remainingMs(rest, 0)).toBe(5 * 60_000);
+  expect(remainingMs(advancePhase(rest), 0)).toBe(90 * 60_000);
+});

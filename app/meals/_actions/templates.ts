@@ -1,11 +1,10 @@
 "use server";
 
 import { eq, inArray } from "drizzle-orm";
+import { logMealTemplate } from "@/lib/meals/log-template";
 import { db } from "@/db";
 import {
   foodItem,
-  meal,
-  mealItem,
   mealTemplate,
   mealTemplateItem,
 } from "@/db/schema/meals";
@@ -118,39 +117,9 @@ export async function applyTemplateToDay(
   date: string,
 ): Promise<ActionResult<{ mealId: string }>> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail("Datum nije ispravan.");
-  const t = await db
-    .select()
-    .from(mealTemplate)
-    .where(eq(mealTemplate.id, templateId))
-    .limit(1);
-  if (!t[0]) return fail("Šablon nije pronađen.");
-  const items = await db
-    .select()
-    .from(mealTemplateItem)
-    .where(eq(mealTemplateItem.templateId, templateId));
-  if (items.length === 0) return fail("Šablon je prazan.");
-
-  const mealId = await db.transaction(async (tx) => {
-    const [m] = await tx
-      .insert(meal)
-      .values({ date, name: t[0].name })
-      .returning({ id: meal.id });
-    await tx.insert(mealItem).values(
-      items.map((it) => ({
-        mealId: m.id,
-        foodId: it.foodId,
-        foodNameSnapshot: it.foodNameSnapshot,
-        kcalPer100gSnapshot: it.kcalPer100gSnapshot,
-        proteinSnapshot: it.proteinSnapshot,
-        carbsSnapshot: it.carbsSnapshot,
-        fatSnapshot: it.fatSnapshot,
-        grams: it.grams,
-        sortOrder: it.sortOrder,
-      })),
-    );
-    return m.id;
-  });
-
+  const result = await db.transaction(tx => logMealTemplate(tx, templateId, date));
+  if ("error" in result) return fail(result.error);
+  const { mealId } = result;
   revalidateMealRoutes({ date, mealId });
   return { ok: true, data: { mealId } };
 }

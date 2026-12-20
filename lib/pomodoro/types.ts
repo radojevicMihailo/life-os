@@ -8,6 +8,7 @@ export type PomodoroConfig = {
 };
 
 export type PomodoroState = {
+  routineFocus?: { key: string; minutes: number };
   phase: Phase;
   status: Status;
   startedAt: number | null;

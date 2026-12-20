@@ -47,6 +47,7 @@ const PHASE_END_LABEL: Record<Phase, string> = {
 
 type Actions = {
   start: () => void;
+  startRoutine: (key: string, label: string, minutes: number) => void;
   pause: () => void;
   resume: () => void;
   reset: () => void;
@@ -159,6 +160,16 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const startRoutine = useCallback((key: string, label: string, minutes: number) => {
+    preparePhaseEndCue();
+    const now = Date.now();
+    setNowTick(now);
+    setState(s => s.status !== "idle" ? s : {
+      ...s, phase: "work", status: "running", startedAt: now, elapsedBeforeStart: 0,
+      label, taskId: null, routineFocus: { key, minutes },
+    });
+  }, []);
+
   const pause = useCallback(() => {
     setState((s) => {
       if (s.status !== "running" || s.startedAt === null) return s;
@@ -183,6 +194,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
   const reset = useCallback(() => {
     setState((s) => ({
       ...s,
+      routineFocus: undefined,
       status: "idle",
       startedAt: null,
       elapsedBeforeStart: 0,
@@ -232,6 +244,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       remainingLabel,
       notifyEnabled,
       start,
+      startRoutine,
       pause,
       resume,
       reset,
@@ -248,6 +261,7 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
       remainingLabel,
       notifyEnabled,
       start,
+      startRoutine,
       pause,
       resume,
       reset,

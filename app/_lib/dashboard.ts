@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { and, asc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -36,7 +37,7 @@ export async function loadDashboardTasks(now: Date) {
     .orderBy(sql`coalesce(${priority.rank}, 1000)`, sql`${task.dueAt} asc nulls last`, sql`${task.actionAt} asc nulls last`, asc(task.createdAt), asc(task.id)).limit(3);
 }
 
-export async function loadDashboardCalendar(now: Date) {
+export const loadDashboardCalendar = cache(async function loadDashboardCalendar(now: Date) {
   const dayKey = belgradeDayKey(now);
   const { start, end } = belgradeDayBounds(dayKey);
   // A failed provider still leaves today's tasks visible inside this panel.
@@ -52,4 +53,4 @@ export async function loadDashboardCalendar(now: Date) {
       calendar.items.map((item) => ({ id: item.id, title: item.title, dateISO: item.dateISO, endISO: item.endISO, hasTime: item.hasTime }))),
     calendarError: calendar.error,
   };
-}
+});

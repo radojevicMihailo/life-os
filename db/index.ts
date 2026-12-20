@@ -12,6 +12,7 @@ import * as travelsSchema from "./schema/travels";
 import * as notificationsSchema from "./schema/notifications";
 import * as notesSchema from "./schema/notes";
 import * as podcastsSchema from "./schema/podcasts";
+import * as routinesSchema from "./schema/routines";
 
 export const db = drizzle(pool, {
   schema: {
@@ -26,5 +27,8 @@ export const db = drizzle(pool, {
     ...notificationsSchema,
     ...notesSchema,
     ...podcastsSchema,
+    ...routinesSchema,
   },
 });
+
+export type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];

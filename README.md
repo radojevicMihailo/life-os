@@ -107,7 +107,7 @@ Ovu promenljivu ne usmeravati na aplikacionu bazu.
 
 ## Svakodnevni rad
 
-- **Danas** prikazuje tri prioritetna zadatka, sledeći događaj, današnje navike i finansijske ciljeve. Paneli se učitavaju nezavisno; zadatke i navike možeš menjati direktno iz pregleda.
+- **Danas** prikazuje vodič kroz rutine, tri prioritetna zadatka, sledeći događaj, današnje navike i finansijske ciljeve. Paneli se učitavaju nezavisno. Zadatke i navike možeš menjati direktno iz pregleda.
 - **⌘K / Ctrl+K** otvara pretragu ekrana, zadataka, projekata i kompletnog sadržaja beležaka. `?` prikazuje pomoć za tastaturu.
 - Zadaci i beleške pretražuju se na serveru i prikazuju u ograničenim stranicama; filteri ostaju sačuvani u URL-u.
 - Beleške i tekst proizvoda automatski se čuvaju. Ako upis ne uspe, dostupan je ponovni pokušaj. Nesačuvani nacrti na istom uređaju nude izričitu obnovu ili odbacivanje. Oporavak posle zatvaranja zahteva dostupno lokalno skladište browsera. Nepotvrđeno dodavanje proizvoda ponavlja se ručno, jer je moguće da je prvi zahtev ipak stigao do servera.
@@ -115,3 +115,17 @@ Ovu promenljivu ne usmeravati na aplikacionu bazu.
 - Investicije prvo prikazuju portfolio; forme se otvaraju u sklopivim odeljcima koji zadržavaju započeti unos.
 
 Za ponovljivo lokalno merenje pokreni `scripts/measure-pages.mjs` uz `LIFE_OS_MEASURE_URL` i `LIFE_OS_MEASURE_PASSWORD` privremene testne aplikacije. Skripta prihvata samo lokalnu adresu i ispisuje vreme odgovora i veličinu HTML-a, bez sadržaja podataka. Ta merenja nisu zamena za produkciono merenje pod stvarnim opterećenjem.
+
+## Rutine
+
+Pokreni `pnpm db:migrate` za migraciju `0021_routines.sql`. U **Rutine → Nova rutina** izaberi ili upiši deo dana, dodaj korake i odredi dane u nedelji. Vreme početka je opciono. Rutinu pokrećeš ručno na ekranu **Danas**. Iz menija sa tri tačke možeš da dupliraš rutinu, urediš je ili je premestiš u arhivu.
+
+- **Postavi kao aktivnu** bira podrazumevanu rutinu za taj deo dana. Ostale varijante ostaju sačuvane. Ako se aktivna rutina ne izvodi tog dana, drugu možeš izabrati ručno.
+- **Izmeni rutinu** menja sačuvane korake i raspored. Vodič za započetu ili posebno izabranu rutinu koristi svoju kopiju do kraja dana.
+- **Samo danas** bira drugu varijantu. **Promeni samo za danas** uređuje preostale korake. Svaka varijanta pamti sopstveni napredak. Dnevni izbor ističe u ponoć po vremenu u Beogradu.
+
+**Samo obavezni** preskače preostale opcione korake. **Pomeri na kraj** ostavlja korak za kasnije u istoj rutini. U istoriji su urađeni, preskočeni i nezavršeni koraci odvojeni.
+
+Potvrda povezanog koraka beleži naviku (jedno ponavljanje za brojčanu naviku), završava zadatak ili upisuje obrok iz šablona. Za trening se otvara izabrani plan u obrascu za beleženje rezultata. Pomodoro koristi trajanje koraka za jednu sesiju. Ako uključiš podsetnik uz zakazanu rutinu, postojeći Web Push šalje obaveštenje deset minuta pre početka na uređajima sa uključenim notifikacijama.
+
+Za proveru na zasebnom lokalnom PostgreSQL serveru sa dozvolom za kreiranje baze postavi `DATABASE_URL` i pokreni `node --conditions=react-server --import tsx tests/routines/store-smoke.mts`. Test kreira privremenu bazu i po završetku je briše. Testove iz `tests/e2e/routines.spec.ts` pokreći protiv testne aplikacije sa privremenim podacima.

@@ -8,6 +8,7 @@ import {
   Dumbbell,
   FolderKanban,
   ListTodo,
+  ListOrdered,
   Plane,
   Podcast,
   Repeat,
@@ -67,6 +68,13 @@ export const sections = {
       { href: "/plans", label: "Planovi", icon: ClipboardList, description: "Treninzi i rasporedi." },
       { href: "/configuration", label: "Podešavanja", icon: Settings2, description: "Vežbe, oznake i grupe." },
     ],
+  },
+  routines: {
+    href: "/routines",
+    label: "Rutine",
+    icon: ListOrdered,
+    description: "Vodič kroz dan, rutine i istorija koraka.",
+    links: [],
   },
   habits: {
     href: "/habits",

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { belgradeDayKey } from "@/lib/day";
 import { CalendarPanel, DashboardPanelLoading, GoalsPanel, HabitsPanel, TasksPanel } from "./_components/dashboard-panels";
 import { DashboardQuickAdd } from "./_components/dashboard-quick-add";
+import { RoutinePanel } from "./routines/_components/panel";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,9 @@ export default function Home() {
         <div className="col-start-2 row-start-1 justify-self-end sm:row-span-2"><DashboardQuickAdd /></div>
       </header>
 
+      <Suspense fallback={<DashboardPanelLoading title="Rutine" />}>
+        <RoutinePanel now={now} />
+      </Suspense>
       <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <Suspense fallback={<DashboardPanelLoading title="Prioritetni zadaci" />}>
           <TasksPanel now={now} />

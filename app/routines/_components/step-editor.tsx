@@ -1,0 +1,57 @@
+"use client";
+
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { linkLabels, type Catalog, type Step } from "@/lib/routines/model";
+
+export function StepEditor({ step, index, count, patch, move, remove, catalog }: {
+  step: Step; index: number; count: number; catalog: Catalog;
+  patch: (change: Partial<Step>) => void; move: (offset: number) => void; remove: () => void;
+}) {
+  const number = index + 1;
+  const options = step.kind === "plain" || step.kind === "focus" ? null : catalog[step.kind];
+  return <fieldset className="min-w-0 space-y-3 rounded-xl border bg-card p-3.5 sm:p-4">
+    <legend className="sr-only">Korak {number}</legend>
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-xs font-semibold uppercase tracking-wider text-primary">Korak {number}</span>
+      <div className="flex">
+        <Button type="button" size="icon-lg" variant="ghost" aria-label={`Pomeri korak ${number} gore`} disabled={!index} onClick={() => move(-1)}><ArrowUp /></Button>
+        <Button type="button" size="icon-lg" variant="ghost" aria-label={`Pomeri korak ${number} dole`} disabled={number === count} onClick={() => move(1)}><ArrowDown /></Button>
+        <Button type="button" size="icon-lg" variant="ghost" aria-label={`Ukloni korak ${number}`} onClick={remove}><Trash2 /></Button>
+      </div>
+    </div>
+    <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
+      <label className="space-y-1">Naziv koraka
+        <Input required placeholder="Npr. Istezanje" maxLength={200} value={step.title} onChange={e => patch({ title: e.target.value })} />
+      </label>
+      <label className="space-y-1">Minuta
+        <Input type="number" required min={1} max={1440} value={step.minutes || ""} onChange={e => patch({ minutes: Number(e.target.value) })} />
+      </label>
+    </div>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <select className="min-w-0 max-w-full" aria-label={`Vrsta koraka ${number}`} value={step.kind}
+        onChange={e => patch({ kind: e.target.value as Step["kind"], ref: null })}>
+        {Object.entries(linkLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </select>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2">
+        <input type="checkbox" className="size-4 accent-primary" checked={step.optional} onChange={e => patch({ optional: e.target.checked })} />Opcioni korak
+      </label>
+    </div>
+    {options && <select className="block w-full min-w-0" aria-label={`Poveži korak ${number}`} required value={step.ref ?? ""} onChange={e => {
+      const match = options.find(o => o.id === e.target.value);
+      if (match) patch({ ref: match.id, title: step.title || match.name.slice(0, 200) });
+    }}>
+      <option value="" disabled>{options.length ? "Izaberi iz liste" : "Nema dostupnih stavki"}</option>
+      {step.ref && !options.some(o => o.id === step.ref) && <option value={step.ref}>Veza više nije dostupna</option>}
+      {options.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+    </select>}
+    {step.kind !== "plain" && <p className="text-xs text-muted-foreground">{{
+      habit: "Završetak beleži naviku. Za brojčane navike dodaje jedno ponavljanje.",
+      task: "Završetak zatvara zadatak ili beleži jedno ponavljanje.",
+      workout: "Otvori plan i upiši stvarne rezultate u Aktivnostima.",
+      meal: "Završetak upisuje jedan obrok iz šablona u današnju ishranu.",
+      focus: "Pokreni Pomodoro za ovaj korak direktno iz vodiča.",
+    }[step.kind]}</p>}
+  </fieldset>;
+}

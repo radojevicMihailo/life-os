@@ -1,6 +1,6 @@
 export type SubscriptionInput = { endpoint: string; keys: { p256dh: string; auth: string } };
 export type PushDevice = SubscriptionInput & { id: string; vapidPublicKey: string };
-export type Reminder = { key: string; title: string; startsAt: Date; type: "task" | "due" | "google"; url: string };
+export type Reminder = { key: string; title: string; startsAt: Date; type: "task" | "due" | "google" | "routine"; url: string };
 export type PushPayload = { title: string; body: string; url: string; tag: string };
 export type PushSender = (device: PushDevice, payload: PushPayload, ttl?: number) => Promise<void>;
 export interface PushStore {

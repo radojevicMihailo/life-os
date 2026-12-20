@@ -86,3 +86,14 @@ describe("per-device reminder delivery", () => {
   });
 
 });
+
+it("sends one opt-in routine reminder ten minutes before its start", async () => {
+  const { store } = memoryStore([device("phone")]);
+  const accepted: PushPayload[] = [];
+  const routine = { ...reminder, type: "routine" as const, key: "routine:a", url: "/?routine=a" };
+  for (const lead of [30, 10, 9, 1]) {
+    await dispatchReminders(store, async (_, payload) => { accepted.push(payload); }, [routine],
+      new Date(routine.startsAt.getTime() - lead * 60000));
+  }
+  expect(accepted).toMatchObject([{ title: "Life OS · Rutina za 10 min", url: "/?routine=a" }]);
+});

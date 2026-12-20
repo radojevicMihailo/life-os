@@ -15,6 +15,7 @@ export const quickLinks = [
   { href: "/finance/transactions#new-transaction", title: "Novi trošak" },
   { href: "/notes?new=1", title: "Nova beleška" },
   { href: "/meals?new=1", title: "Novi obrok" },
+  { href: "/routines/edit", title: "Nova rutina" },
 ];
 const destinations = [{ href: "/", label: "Danas" }, ...mainSections.flatMap((section) => [section, ...section.links]), { href: "/settings", label: "Podešavanja" }];
 

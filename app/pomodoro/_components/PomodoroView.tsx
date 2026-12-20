@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { usePomodoro, phaseLabel } from "@/lib/pomodoro/context";
-import { phaseDurationMs } from "@/lib/pomodoro/timer";
+import { sessionDurationMs } from "@/lib/pomodoro/timer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,7 +38,7 @@ export function PomodoroView({ tasks, taskLoadError = false }: { tasks: TaskOpti
   const matchingTasks = query
     ? tasks.filter((task) => `${task.title} ${task.projectName ?? ""}`.toLowerCase().includes(query))
     : tasks;
-  const total = phaseDurationMs(state.phase, state.config);
+  const total = sessionDurationMs(state);
   const progress = total === 0 ? 0 : 1 - remaining / total;
   const dashOffset = CIRCUMFERENCE * (1 - progress);
 

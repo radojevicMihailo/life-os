@@ -33,6 +33,8 @@ Use **Pošalji test** on each device. The button sends through the actual Web Pu
 
 ## Reminder behavior
 
+Routines have a separate opt-in reminder ten minutes before the selected start time in Europe/Belgrade. The daily choice takes precedence over the active template. Manual, unselected and already started routines do not trigger a reminder. The notification opens the guide for that part of the day.
+
 Timed task action/due dates and selected timed Google events receive reminders at 30, 10 and 1 minute. Date-only items, done/canceled tasks, canceled events and all-day events are skipped. A three-minute late window tolerates normal scheduler delays; the final reminder can only be sent before the event starts. Delivery success is recorded separately per device, so receiving on the Mac cannot suppress the iPhone reminder. Failed sends retry while the normal window remains open; interrupted claims recover after 30 seconds, including after the normal window while the event is still upcoming. No catch-up message is sent after an event starts. Notifications expire at event start at the push provider.
 
 Delivery is at least once: a crash after the provider accepts a message but before PostgreSQL records success may cause a duplicate. The stable notification tag groups replacements. Offline devices may miss a reminder if they reconnect after its expiry. If the Fly Machine is stopped, no checks occur until it starts; it therefore remains always on for this rollout.

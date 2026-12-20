@@ -3,7 +3,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { task, taskContext, type TaskStatus } from "@/db/schema/tasks";
-import { recurrenceDates } from "@/lib/task-recurrence";
+import { changeTaskStatus } from "@/lib/task-status";
 import {
   createTaskSchema,
   updateTaskSchema,
@@ -87,28 +87,8 @@ export async function setTaskStatus(id: string, status: TaskStatus): Promise<Act
   const parsed = taskStatusSchema.safeParse(status);
   if (!parsed.success) return fail("Status nije ispravan.");
 
-  const result = await db.transaction(async (tx) => {
-    const [existing] = await tx.select().from(task).where(eq(task.id, id)).for("update");
-    if (!existing) return fail("Zadatak nije pronađen.");
-    if (status === "done" && existing.status !== "done" && existing.recurrence) {
-      const [completed] = await tx.insert(task).values({
-        title: existing.title, notes: existing.notes, projectId: existing.projectId,
-        parentTaskId: existing.parentTaskId, priorityId: existing.priorityId,
-        status: "done", actionAt: existing.actionAt, actionEndAt: existing.actionEndAt,
-        dueAt: existing.dueAt, recurrenceParentId: existing.id,
-      }).returning({ id: task.id });
-      const links = await tx.select().from(taskContext).where(eq(taskContext.taskId, id));
-      if (links.length) await tx.insert(taskContext).values(links.map((link) => ({ taskId: completed.id, contextId: link.contextId })));
-      await tx.update(task).set({
-        ...recurrenceDates({ ...existing, recurrence: existing.recurrence }),
-        updatedAt: sql`now()`,
-      }).where(eq(task.id, id));
-    } else {
-      await tx.update(task).set({ status, updatedAt: sql`now()` }).where(eq(task.id, id));
-    }
-    return { ok: true, data: undefined } as ActionResult;
-  });
-  if (!result.ok) return result;
+  const error = await db.transaction(tx => changeTaskStatus(tx, id, status));
+  if (error) return fail(error);
 
   revalidateTaskRoutes({ taskId: id });
   return { ok: true, data: undefined };

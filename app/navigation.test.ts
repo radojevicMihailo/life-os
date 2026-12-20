@@ -6,6 +6,9 @@ import Home from "./page";
 import { NavTree } from "@/components/nav-tree";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("@/lib/routines/store", () => ({
+  loadRoutines: async () => ({ today: { entries: [], choices: [] } }),
+}));
 vi.mock("@/app/habits/_actions/logs", () => ({ upsertLog: vi.fn() }));
 vi.mock("@/app/(tasks)/_actions/tasks", () => ({ setTaskStatus: vi.fn(), updateTask: vi.fn() }));
 const loaders = vi.hoisted(() => ({ habits: vi.fn(), goals: vi.fn(), tasks: vi.fn(), calendar: vi.fn() }));
@@ -27,7 +30,7 @@ function renderStream(node: ReactNode): Promise<string> {
 }
 it("shows only main sections in the sidebar", () => {
   const html = renderToStaticMarkup(createElement(NavTree));
-  for (const href of ["/task-manager", "/finance", "/physical", "/habits", "/goals", "/notes", "/meals", "/travels", "/podcasts"]) expect(html).toContain(`href="${href}"`);
+  for (const href of ["/task-manager", "/finance", "/physical", "/routines", "/habits", "/goals", "/notes", "/meals", "/travels", "/podcasts"]) expect(html).toContain(`href="${href}"`);
   expect(html).not.toContain("aria-expanded=");
 });
 it("streams the dashboard with priority actions, chronological agenda, and a quick-add menu", async () => {

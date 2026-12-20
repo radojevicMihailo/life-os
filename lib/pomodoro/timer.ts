@@ -20,8 +20,12 @@ export function phaseDurationMs(phase: Phase, config: PomodoroConfig): number {
   return (phase === "work" ? config.workMin : config.breakMin) * 60_000;
 }
 
+export function sessionDurationMs(state: PomodoroState) {
+  return state.routineFocus ? state.routineFocus.minutes * 60_000 : phaseDurationMs(state.phase, state.config);
+}
+
 export function remainingMs(state: PomodoroState, now: number): number {
-  const total = phaseDurationMs(state.phase, state.config);
+  const total = sessionDurationMs(state);
   const liveDelta =
     state.status === "running" && state.startedAt !== null
       ? Math.max(0, now - state.startedAt)
@@ -34,6 +38,7 @@ export function remainingMs(state: PomodoroState, now: number): number {
 export function advancePhase(state: PomodoroState): PomodoroState {
   return {
     ...state,
+    routineFocus: undefined,
     phase: state.phase === "work" ? "break" : "work",
     status: "idle",
     startedAt: null,
