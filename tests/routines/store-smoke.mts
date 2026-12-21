@@ -37,14 +37,17 @@ try {
   await database.query("INSERT INTO meal_template_items(template_id,food_name_snapshot,kcal_per_100g_snapshot,grams) VALUES($1,'Ovas',350,50)", [meal]);
   const plan: RoutinePlan = {
     title: "Standardno", icon: "coffee", color: "green", days: 127, time: "08:00", remind: true,
+    purpose: "Mirno jutro.\nBez ometanja.",
     steps: (["habit", "task", "meal", "plain"] as const).map((kind, i) => ({
-      id: randomUUID(), title: kind, optional: false, minutes: 5, kind, ref: [habit, task, meal, null][i],
+      id: randomUUID(), title: kind, optional: false, minutes: kind === "habit" ? null : 5, kind, ref: [habit, task, meal, null][i],
     })),
   };
   await apply({ action: "save", period: "JUTRO", plan, active: true, target: null });
   await apply({ action: "save", period: " Jutro ", plan: { ...plan, title: "Kratko", days: 1 }, active: false, target: null });
   await apply({ action: "save", period: "Veče", plan: { ...plan, title: "Večernja", time: "21:00" }, active: true, target: null });
   const first = await morning();
+  assert.equal(first.plan.steps[0].minutes, null);
+  assert.equal(first.plan.purpose, plan.purpose);
   assert.equal((await read()).entries.length, 2);
   assert.deepEqual((await collectRoutineReminders(database, now)).map(r => r.title), ["Standardno"]);
   const variant = (await read()).choices.find(c => c.title === "Kratko")!;
@@ -68,13 +71,15 @@ try {
   assert.equal((await database.query("SELECT id FROM meal_items")).rowCount, 1);
 
   const before = await morning();
-  const steps = [...plan.steps.slice(0, 3), { ...plan.steps[3], title: "Samo danas" }];
-  await apply({ action: "today", ...entryRef(before), steps });
+  const steps = [...plan.steps.slice(0, 3), { ...plan.steps[3], title: "Samo danas", minutes: null }];
+  await apply({ action: "today", ...entryRef(before), steps, purpose: "Odmor" });
   await apply({ action: "choose", day: first.day, id: first.id, revision: first.revision });
   assert.equal((await morning()).results.length, 0);
   await apply({ action: "choose", day: first.day, id: variant.id, revision: variant.revision });
   const resumed = await morning();
   assert.equal(pendingSteps(resumed)[0].title, "Samo danas");
+  assert.equal(pendingSteps(resumed)[0].minutes, null);
+  assert.equal(resumed.plan.purpose, "Odmor");
   assert.equal(resumed.results.length, 3);
   assert.equal((await read(tomorrow)).entries[0].id, first.id);
   await assert.rejects(apply({ action: "skip", ...entryRef(resumed), stepId: steps[3].id }, tomorrow));
@@ -82,9 +87,12 @@ try {
   assert.equal((await read(tomorrow)).entries[0].id, variant.id);
   assert.equal((await read(tomorrow)).entries[0].results.length, 0);
   assert.equal((await read(tomorrow)).entries[0].plan.steps[3].title, "plain");
+  assert.equal((await read(tomorrow)).entries[0].plan.steps[3].minutes, 5);
+  assert.equal((await read(tomorrow)).entries[0].plan.purpose, plan.purpose);
   assert.equal((await read(tomorrow)).entries[1].period, "Veče");
   await apply({ action: "archive", id: variant.id, revision: variant.revision + 1 });
   assert.equal((await loadHistory(1))[0].plan.steps[3].title, "Samo danas");
+  assert.equal((await loadHistory(1))[0].plan.purpose, "Odmor");
   assert.equal((await read()).entries.length, 1);
   await apply({ action: "restore", id: variant.id, revision: variant.revision + 2 });
   assert.equal((await read()).choices.length, 3);

@@ -4,6 +4,7 @@ import { belgradeCalendarDate, belgradeDayKey } from "@/lib/day";
 import { weekdayBit } from "@/lib/habits/schedule";
 
 export const periodSuggestions = ["Jutro", "Prepodne", "Posao", "Popodne", "Trening", "Veče"];
+export const purposeMaxLength = 5000;
 export const icons = ["sunrise", "sun", "coffee", "work", "activity", "book", "moon", "heart"] as const;
 export const colors = ["clay", "green", "gold", "violet", "blue"] as const;
 export const linkLabels = {
@@ -21,7 +22,7 @@ const period = z.string().transform(normalizePeriod).pipe(z.string().min(1, "Une
 const step = z.object({
   id: z.uuid(),
   title: z.string().trim().min(1, "Unesi naziv svakog koraka.").max(200),
-  minutes: z.number().int().min(1, "Korak traje bar jedan minut.").max(1440),
+  minutes: z.number().int().min(1, "Unesi bar jedan minut ili ostavi trajanje prazno.").max(1440).nullable().default(null),
   optional: z.boolean(),
   kind: z.enum(["plain", "habit", "task", "workout", "meal", "focus"]),
   ref: z.uuid().nullable(),
@@ -29,6 +30,7 @@ const step = z.object({
 
 export const planSchema = z.object({
   title: z.string().trim().min(1, "Unesi naziv rutine.").max(100),
+  purpose: z.string().trim().max(purposeMaxLength, `Svrha rutine može imati do ${purposeMaxLength} znakova.`).optional(),
   icon: z.enum(icons),
   color: z.enum(colors),
   days: z.number().int().min(1, "Izaberi bar jedan dan.").max(127),
@@ -57,14 +59,18 @@ export const commandSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("save"), target: ref.nullable(), period, plan: planSchema, active: z.boolean() }),
   ref.extend({ action: z.enum(["activate", "deactivate", "archive", "restore"]) }),
   ref.extend({ action: z.literal("choose"), day: z.iso.date() }),
-  current.extend({ action: z.literal("today"), steps: planSchema.shape.steps }),
+  current.extend({ action: z.literal("today"), steps: planSchema.shape.steps, purpose: planSchema.shape.purpose }),
   current.extend({ action: z.enum(["start", "shorten"]) }),
   current.extend({ action: z.enum(["done", "skip", "later"]), stepId: z.uuid() }),
 ]);
 export type RoutineCommand = z.infer<typeof commandSchema>;
 
+export function blankStep(id: string): Step {
+  return { id, title: "", minutes: null, optional: false, kind: "plain", ref: null };
+}
+
 export function stepMinutes(steps: Step[]) {
-  return steps.reduce((sum, s) => sum + s.minutes, 0);
+  return steps.reduce((sum, s) => sum + (s.minutes ?? 0), 0);
 }
 
 export function pendingSteps(entry: Pick<DayEntry, "results" | "plan">) {

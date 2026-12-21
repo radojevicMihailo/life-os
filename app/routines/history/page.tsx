@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { historyPageSize, loadHistory } from "@/lib/routines/store";
-import { RoutineSymbol } from "../_components/appearance";
+import { RoutinePurpose, RoutineSymbol } from "../_components/appearance";
 
 const format = new Intl.DateTimeFormat("sr-Latn-RS", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Belgrade" });
 
@@ -24,6 +24,7 @@ export default async function RoutineHistory({ searchParams }: { searchParams: P
             </span>
           </span>
         </summary>
+        <RoutinePurpose purpose={r.plan.purpose} expanded />
         <ol className="mt-2 divide-y divide-border/50">{r.plan.steps.map(step => {
           const result = r.results.find(s => s.id === step.id);
           return <li key={step.id} className="flex justify-between gap-3 py-2"><span className="break-words">{step.title}</span>

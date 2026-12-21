@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { loadCatalog, loadRoutines } from "@/lib/routines/store";
-import type { RoutinePlan } from "@/lib/routines/model";
+import { blankStep, type RoutinePlan } from "@/lib/routines/model";
 import { RoutineEditor } from "../_components/editor";
 
 export default async function EditRoutinePage({ searchParams }: {
@@ -17,7 +17,7 @@ export default async function EditRoutinePage({ searchParams }: {
   const daily = mode === "today" ? entry : undefined;
   const initial: RoutinePlan = daily?.plan ?? source?.plan ?? {
     title: "", icon: "sunrise", color: "clay", days: 127, time: "", remind: false,
-    steps: [{ id: randomUUID(), title: "", minutes: 5, optional: false, kind: "plain", ref: null }],
+    steps: [blankStep(randomUUID())],
   };
   const plan = copy ? {
     ...initial, title: initial.title.slice(0, 91) + " (kopija)", remind: false,

@@ -1,4 +1,4 @@
-import { BookOpen, BriefcaseBusiness, Coffee, Dumbbell, Heart, Moon, Sun, Sunrise } from "lucide-react";
+import { BookOpen, BriefcaseBusiness, ChevronDown, Coffee, Dumbbell, Heart, Moon, Sun, Sunrise } from "lucide-react";
 import type { RoutinePlan } from "@/lib/routines/model";
 
 export const symbols = {
@@ -18,4 +18,14 @@ export function RoutineSymbol({ plan }: { plan: RoutinePlan }) {
     style={{ color, backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)` }}>
     <Icon className="size-6" />
   </span>;
+}
+
+export function RoutinePurpose({ purpose, expanded = false }: { purpose?: string; expanded?: boolean }) {
+  if (!purpose) return null;
+  return <details className="group/purpose min-w-0 text-sm" open={expanded}>
+    <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+      Svrha rutine <ChevronDown className="size-3.5 group-open/purpose:rotate-180" />
+    </summary>
+    <p className="max-h-60 overflow-y-auto border-l-2 border-primary/40 pl-3 leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{purpose}</p>
+  </details>;
 }

@@ -6,14 +6,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, CalendarClock, Check, ChevronDown, CircleCheck, Clock3, Dumbbell, ListOrdered, Pencil, Play, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { belgradeDayBounds, belgradeDayKey } from "@/lib/day";
-import { entryRef, pendingSteps, stepMinutes, type DayEntry, type RoutineDay, type Step } from "@/lib/routines/model";
+import { entryRef, pendingSteps, stepMinutes, type DayEntry, type RoutineDay } from "@/lib/routines/model";
 import { usePomodoro } from "@/lib/pomodoro/context";
-import { RoutineSymbol, tones } from "./appearance";
+import { RoutinePurpose, RoutineSymbol, tones } from "./appearance";
 import { useRoutineAction } from "./use-routine-action";
 
 type Appointment = Promise<{ title: string; startsAt: number; endsAt?: number; now: number } | null>;
 
-function TimeAvailable({ appointment, steps }: { appointment: Appointment; steps: Step[] }) {
+function TimeAvailable({ appointment, minutes, requiredMinutes }: {
+  appointment: Appointment; minutes: number; requiredMinutes: number | null;
+}) {
   const item = use(appointment);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -25,9 +27,7 @@ function TimeAvailable({ appointment, steps }: { appointment: Appointment; steps
   const now = Math.max(tick, item.now);
   if ((item.endsAt ?? item.startsAt + 60_000) <= now) return null;
   const available = Math.ceil((item.startsAt - now) / 60000);
-  const minutes = stepMinutes(steps);
-  const required = stepMinutes(steps.filter(s => !s.optional));
-  const shortFits = required > 0 && required < minutes && required <= available;
+  const shortFits = requiredMinutes !== null && requiredMinutes <= available;
   return <p className="flex items-start gap-2 text-sm text-muted-foreground">
     <CalendarClock className="mt-0.5 size-4 shrink-0" />
     <span className="break-words">{available <= 0 ? "U toku je " : `Za ${available} min počinje `}„{item.title}“.
@@ -42,10 +42,11 @@ function RoutineSteps({ entry }: { entry: DayEntry }) {
     </summary>
     <ol className="divide-y divide-border/50 pb-2 text-sm">{entry.plan.steps.map((s, i) => {
       const result = entry.results.find(r => r.id === s.id);
+      const status = result ? (result.status === "done" ? "Urađeno" : "Preskočeno") : null;
       return <li key={s.id} className="flex items-baseline gap-2 py-2">
         <span className="w-5 shrink-0 text-muted-foreground">{i+1}.</span>
         <span className="min-w-0 flex-1 break-words">{s.title}{s.optional && <span className="text-xs text-muted-foreground"> · opciono</span>}</span>
-        <span className="shrink-0 text-muted-foreground">{!result ? s.minutes + " min" : result.status === "done" ? "Urađeno" : "Preskočeno"}</span>
+        {(status || s.minutes !== null) && <span className="shrink-0 text-muted-foreground">{status ?? `${s.minutes} min`}</span>}
       </li>;
     })}</ol>
   </details>;
@@ -60,8 +61,9 @@ function CurrentRoutine({ entry, today, appointment, select }: {
   const [step, next] = steps;
   const done = results.filter(r => r.status === "done").length;
   const minutes = stepMinutes(steps);
-  const essential = stepMinutes(steps.filter(s => !s.optional));
-  const short = essential > 0 && essential < minutes;
+  const required = steps.filter(s => !s.optional);
+  const essential = stepMinutes(required);
+  const short = required.length > 0 && required.length < steps.length;
   const choices = today.choices.filter(c => c.period === period);
   const other = today.entries.find(e => e.period !== period && pendingSteps(e).length);
   const current = entryRef(entry);
@@ -95,18 +97,26 @@ function CurrentRoutine({ entry, today, appointment, select }: {
       </h2>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {!step ? <span>Urađeno {done} od {plan.steps.length} · Preskočeno {results.length - done}</span> : working ? <>
-          <span className="inline-flex items-center gap-1"><Clock3 className="size-4" />{step.minutes} min{step.optional && " · Opciono"}</span>
-          <span>Korak {plan.steps.indexOf(step) + 1} od {plan.steps.length} · Još {minutes} min</span>
-        </> : <span className="break-words">{minutes} min · Prvo na redu je {step.title}</span>}
+          {step.minutes !== null && <span className="inline-flex items-center gap-1"><Clock3 className="size-4" />{step.minutes} min</span>}
+          {step.optional && <span>Opciono</span>}
+          <span>Korak {plan.steps.indexOf(step) + 1} od {plan.steps.length}{minutes > 0 && ` · Još ${minutes} min`}</span>
+        </> : <span className="break-words">{minutes > 0 && `${minutes} min · `}Prvo na redu je {step.title}</span>}
       </div>
       {started && <div className="h-1 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
         <div className="h-full rounded-full transition-all" style={{ backgroundColor: color, width: progress + "%" }} />
       </div>}
     </div>
-    {step && <Suspense fallback={null}><TimeAvailable appointment={appointment} steps={steps} /></Suspense>}
+    <RoutinePurpose purpose={plan.purpose} expanded={!started} />
+    {step && <Suspense fallback={null}>
+      <TimeAvailable appointment={appointment} minutes={minutes}
+        requiredMinutes={short && required.every(s => s.minutes !== null) ? essential : null} />
+    </Suspense>}
     {working && step.kind === "workout" && <Button asChild variant="outline" size="lg"><Link href={"/activities/new?source=plan:" + step.ref}><Dumbbell />Zabeleži trening</Link></Button>}
     {working && step.kind === "focus" && <div className="flex flex-wrap items-center gap-2">
-      {timer.state.status === "idle" ? <Button size="lg" variant="outline" onClick={() => timer.startRoutine(focusKey, step.title, step.minutes)}><Timer />Pokreni Pomodoro</Button>
+      {timer.state.status === "idle" ? <Button size="lg" variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal"
+        onClick={() => timer.startRoutine(focusKey, step.title, step.minutes ?? timer.state.config.workMin)}>
+        <Timer />Pokreni Pomodoro{step.minutes === null && ` · ${timer.state.config.workMin} min`}
+      </Button>
         : focusing ? <Button size="lg" variant="outline" onClick={timer.state.status === "running" ? timer.pause : timer.resume}>
           <Timer />{timer.remainingLabel} · {timer.state.status === "running" ? "Pauziraj" : "Nastavi"}
         </Button> : <Link className="text-sm underline" href="/pomodoro">Otvori trenutni Pomodoro</Link>}
@@ -128,10 +138,10 @@ function CurrentRoutine({ entry, today, appointment, select }: {
             select(entry.id);
           });
         }
-      }}>Samo obavezni · {essential} min</Button>}
+      }}>Samo obavezni{essential > 0 && ` · ${essential} min`}</Button>}
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    {working && next && <p className="break-words text-sm"><span className="mr-2 text-muted-foreground">Sledi</span> {next.title} · {next.minutes} min</p>}
+    {working && next && <p className="break-words text-sm"><span className="mr-2 text-muted-foreground">Sledi</span> {next.title}{next.minutes !== null && ` · ${next.minutes} min`}</p>}
     {choices.length > 1 && <label className="flex min-w-0 flex-wrap items-center gap-2 border-t border-border/60 pt-3 text-sm">
         <span className="text-muted-foreground">Izaberi rutinu samo za danas</span>
         <select className="block w-full min-w-0 sm:max-w-[20rem]" disabled={pending} value={entry.id}

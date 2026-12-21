@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { Routine, RoutineRun } from "@/db/schema/routines";
-import { commandSchema, entryRef, normalizePeriod, pendingSteps, planSchema, routineDay, type RoutinePlan } from "./model";
+import { commandSchema, entryRef, normalizePeriod, pendingSteps, planSchema, routineDay, stepMinutes, type RoutinePlan } from "./model";
 import { updateProgress } from "./progress";
 
 const now = new Date("2026-12-20T07:25:00Z");
@@ -39,12 +39,33 @@ describe("rutine", () => {
     expect(routineDay(late, [morning, night], []).suggested).toBe("Veče");
     expect(routineDay(late, [morning, short, night], [run]).suggested).toBe("Jutro");
   });
+  it("keeps existing plans and counts only specified durations, independently of optional steps", () => {
+    expect(planSchema.parse(plan)).toEqual(plan);
+    const untimed = planSchema.parse({
+      ...plan, purpose: "  Mirno jutro.\nBez telefona.  ",
+      steps: [{ ...plan.steps[0], minutes: null }, { ...plan.steps[2], minutes: undefined }],
+    });
+    expect(untimed.purpose).toBe("Mirno jutro.\nBez telefona.");
+    expect(untimed.steps.map(s => s.minutes)).toEqual([null, null]);
+    expect(untimed.steps[0].optional).toBe(false);
+    expect(stepMinutes(untimed.steps)).toBe(0);
+    expect(stepMinutes([...untimed.steps, plan.steps[1]])).toBe(10);
+  });
+  it("keeps, edits and clears today's purpose without changing the saved routine", () => {
+    const state = { ...run, plan: { ...run.plan, purpose: "Uspori" } };
+    const today = { ...target, action: "today" as const, steps: plan.steps };
+    expect(updateProgress(state, today, now).plan.purpose).toBe("Uspori");
+    const changed = updateProgress(state, { ...today, purpose: "Diši" }, now);
+    expect(changed.plan.purpose).toBe("Diši");
+    expect(updateProgress(changed, { ...today, purpose: "" }, now).plan.purpose).toBe("");
+    expect(state.plan.purpose).toBe("Uspori");
+  });
   it("rejects ambiguous steps, missing links, invalid dates, schedules and time", () => {
     expect(normalizePeriod("  pOsLe   TRENINGA  ")).toBe("Posle treninga");
     for (const patch of [
       { steps: [] }, { days: 0 }, { time: "25:00" }, { time: "", remind: true },
       { steps: [plan.steps[0], plan.steps[0]] }, { steps: [{ ...plan.steps[0], kind: "task" }] },
-      { steps: [{ ...plan.steps[0], minutes: 0 }] },
+      ...[0, -1, 1.5, 1441].map(minutes => ({ steps: [{ ...plan.steps[0], minutes }] })),
     ]) expect(planSchema.safeParse({ ...plan, ...patch }).success).toBe(false);
     expect(commandSchema.safeParse({ ...target, action: "today", day: "2026-02-30", steps: plan.steps }).success).toBe(false);
   });

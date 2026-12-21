@@ -18,7 +18,8 @@ export function updateProgress(
     if (!isDeepStrictEqual(command.steps.filter(s => resolved.has(s.id)), locked)) {
       throw new RoutineError("Zabeležene korake nije moguće promeniti.");
     }
-    return { results, startedAt, plan: { ...plan, steps: command.steps }, custom: true };
+    const purpose = command.purpose ?? plan.purpose;
+    return { results, startedAt, plan: { ...plan, steps: command.steps, purpose }, custom: true };
   }
   if (!next) throw new RoutineError(staleMessage);
   if (command.action === "start") {

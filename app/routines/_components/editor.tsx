@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { WEEKDAY_LABELS } from "@/lib/habits/schedule";
 import {
-  colors, icons, normalizePeriod, periodSuggestions, entryRef, stepMinutes,
+  blankStep, colors, icons, normalizePeriod, periodSuggestions, entryRef, purposeMaxLength, stepMinutes,
   type RoutineDay, type DayEntry, type Catalog, type RoutinePlan, type Step,
 } from "@/lib/routines/model";
 import { symbols, tones } from "./appearance";
@@ -34,13 +35,14 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
   const locked = new Set(daily?.results.map(r => r.id));
   const finished = plan.steps.filter(s => locked.has(s.id));
   const editable = plan.steps.filter(s => !locked.has(s.id));
+  const minutes = stepMinutes(editable);
   const update = (patch: Partial<RoutinePlan>) => setPlan(p => ({ ...p, ...patch }));
   const setSteps = (steps: Step[]) => update({ steps: [...finished, ...steps] });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (daily) {
-      run({ action: "today", ...entryRef(daily), steps: plan.steps }, "Izmene važe samo danas.", () => router.push(back));
+      run({ action: "today", ...entryRef(daily), steps: plan.steps, purpose: plan.purpose }, "Izmene važe samo danas.", () => router.push(back));
     } else {
       run({ action: "save", period, active, plan, target: target && { id: target.id, revision: target.revision } },
         "Rutina je sačuvana.", () => router.push(back));
@@ -55,8 +57,8 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
       {target && !daily && <p className="mt-2 text-muted-foreground">Ovo menja sačuvanu rutinu. Započeta i posebno izabrana dnevna verzija ostaju iste.</p>}
     </header>
     <fieldset disabled={pending} className="min-w-0 space-y-6">
-      {!daily && <section className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-[3fr_2fr]">
+      <section className="space-y-4">
+        {!daily && <div className="grid gap-4 sm:grid-cols-[3fr_2fr]">
           <label className="min-w-0 space-y-1.5 font-medium">Naziv rutine
             <Input value={plan.title} onChange={e => update({ title: e.target.value })} placeholder="Npr. Lagano jutro" required maxLength={100} />
           </label>
@@ -65,7 +67,18 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
             <datalist id="routine-periods">{[...new Set([...periodSuggestions, ...choices.map(c => c.period)])].map(p => <option key={p} value={p} />)}</datalist>
             <span className="block text-xs font-normal text-muted-foreground">Izaberi postojeći ili upiši novi.</span>
           </label>
+        </div>}
+        <div className="space-y-1.5">
+          <div className="flex items-baseline gap-2">
+            <label htmlFor="routine-purpose" className="font-medium">Svrha rutine</label>
+            <span className="text-xs text-muted-foreground">Opciono</span>
+          </div>
+          <Textarea id="routine-purpose" className="min-h-20 max-h-72" maxLength={purposeMaxLength}
+            value={plan.purpose ?? ""} onChange={e => update({ purpose: e.target.value })}
+            placeholder="Šta želim da postignem ovom rutinom? Zašto mi je to važno?" />
         </div>
+      </section>
+      {!daily && <section className="space-y-5">
         <div className="flex flex-wrap gap-x-8 gap-y-4">
           <fieldset className="min-w-0"><legend className="mb-1 font-medium">Ikonica</legend>
             <div className="flex flex-wrap">{icons.map(key => {
@@ -107,8 +120,9 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-xl font-semibold">{daily ? "Preostali koraci" : "Koraci"}</h2>
-          <span className="text-muted-foreground tabular-nums">{stepMinutes(editable)} min</span>
+          {minutes > 0 && <span className="text-muted-foreground tabular-nums">{minutes} min</span>}
         </div>
+        <p id="routine-duration-hint" className="text-sm text-muted-foreground">Trajanje je opciono. Sabiraju se samo upisani minuti.</p>
         {finished.length > 0 && <p className="text-sm text-muted-foreground">Već zabeleženi koraci ostaju u istoriji ({finished.length}).</p>}
         {editable.map((step, index) => <StepEditor key={step.id} step={step} index={index} count={editable.length} catalog={catalog}
           patch={change => setSteps(editable.map(s => s.id === step.id ? { ...s, ...change } : s))}
@@ -120,7 +134,7 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
             setSteps(next);
           }} />)}
         <Button type="button" size="lg" variant="outline" className="w-full border-dashed" disabled={plan.steps.length >= 200}
-          onClick={() => setSteps([...editable, { id: crypto.randomUUID(), title: "", minutes: 5, kind: "plain", ref: null, optional: false }])}>
+          onClick={() => setSteps([...editable, blankStep(crypto.randomUUID())])}>
           <Plus />Dodaj korak
         </Button>
         <p className="text-xs text-muted-foreground">Ako žuriš, vodič ti može ponuditi samo obavezne korake.</p>

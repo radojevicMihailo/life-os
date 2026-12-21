@@ -7,7 +7,7 @@ import { WEEKDAY_LABELS } from "@/lib/habits/schedule";
 import { pendingSteps, scheduledTime, stepMinutes, type RoutineDay } from "@/lib/routines/model";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { RoutineSymbol } from "./appearance";
+import { RoutinePurpose, RoutineSymbol } from "./appearance";
 import { useRoutineAction } from "./use-routine-action";
 
 function weekdays(mask: number) {
@@ -25,6 +25,7 @@ function LibraryItem({ item, today }: { item: Routine; today: RoutineDay }) {
   const target = { id, revision };
   const edit = "/routines/edit?id=" + id;
   const finished = current && pendingSteps(entry).length === 0;
+  const minutes = stepMinutes(plan.steps);
   return <article aria-label={plan.title} className="min-w-0 space-y-3 py-4" aria-busy={pending}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 flex-[1_1_18rem] items-start gap-3">
@@ -35,12 +36,15 @@ function LibraryItem({ item, today }: { item: Routine; today: RoutineDay }) {
             {active && <span className="inline-flex items-center gap-1 rounded-md bg-chart-2/10 px-2 py-0.5 text-xs font-medium text-chart-2"><Check className="size-3.5" />Aktivna</span>}
             {current && (entry.custom || !active) && <span className="text-xs font-medium text-primary">Izabrana za danas</span>}
           </div>
-          <p className="text-sm text-muted-foreground">{weekdays(plan.days)}{plan.time && " u " + plan.time} · {stepMinutes(plan.steps)} min</p>
+          <p className="text-sm text-muted-foreground">{weekdays(plan.days)}{plan.time && " u " + plan.time}{minutes > 0 && ` · ${minutes} min`}</p>
+          <RoutinePurpose purpose={plan.purpose} />
           <details className="group text-sm">
             <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1 text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
               Koraci ({plan.steps.length}) <ChevronDown className="size-3.5 group-open:rotate-180" />
             </summary>
-            <ol className="ml-4 list-decimal space-y-1 py-1">{plan.steps.map(s => <li key={s.id} className="break-words">{s.title} <span className="text-muted-foreground">· {s.minutes} min{s.optional && " · opciono"}</span></li>)}</ol>
+            <ol className="ml-4 list-decimal space-y-1 py-1">{plan.steps.map(s => <li key={s.id} className="break-words">
+              {s.title}<span className="text-muted-foreground">{s.minutes !== null && ` · ${s.minutes} min`}{s.optional && " · opciono"}</span>
+            </li>)}</ol>
           </details>
         </div>
       </div>

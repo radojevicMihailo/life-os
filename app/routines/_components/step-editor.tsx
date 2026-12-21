@@ -26,7 +26,8 @@ export function StepEditor({ step, index, count, patch, move, remove, catalog }:
         <Input required placeholder="Npr. Istezanje" maxLength={200} value={step.title} onChange={e => patch({ title: e.target.value })} />
       </label>
       <label className="space-y-1">Minuta
-        <Input type="number" required min={1} max={1440} value={step.minutes || ""} onChange={e => patch({ minutes: Number(e.target.value) })} />
+        <Input type="number" inputMode="numeric" min={1} max={1440} placeholder="—" aria-describedby="routine-duration-hint" value={step.minutes ?? ""}
+          onChange={e => patch({ minutes: e.target.value === "" ? null : e.target.valueAsNumber })} />
       </label>
     </div>
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -51,7 +52,9 @@ export function StepEditor({ step, index, count, patch, move, remove, catalog }:
       task: "Završetak zatvara zadatak ili beleži jedno ponavljanje.",
       workout: "Otvori plan i upiši stvarne rezultate u Aktivnostima.",
       meal: "Završetak upisuje jedan obrok iz šablona u današnju ishranu.",
-      focus: "Pokreni Pomodoro za ovaj korak direktno iz vodiča.",
+      focus: step.minutes === null
+        ? "Ako pokreneš Pomodoro, koristiće tvoje uobičajeno trajanje rada."
+        : "Pokreni Pomodoro za ovaj korak direktno iz vodiča.",
     }[step.kind]}</p>}
   </fieldset>;
 }
