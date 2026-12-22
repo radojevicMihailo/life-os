@@ -60,10 +60,11 @@ test("switches cardio machine fields and supports treadmill running and template
  await expect(block.getByLabel(/Nagib/)).toBeVisible();
  await block.getByLabel("Vrsta kardija").selectOption("other");
  await block.getByLabel("Naziv aktivnosti").fill("Aerobik");
- await page.getByRole("button",{name:"Trčanje",exact:true}).last().click();
+ const addBlock = page.getByText("Dodaj deo treninga",{exact:true}).locator("..");
+ await addBlock.getByRole("button",{name:"Trčanje",exact:true}).click();
  await page.locator("[data-block]").last().getByLabel("Mesto trčanja").selectOption("treadmill");
  await page.goto("/plans/workouts/new");
- await page.getByRole("button",{name:"Kardio",exact:true}).click();
+ await addBlock.getByRole("button",{name:"Kardio",exact:true}).click();
  const template=page.locator("[data-block]").last();
  await expect(template.getByLabel("Vrsta kardija")).toHaveValue("stationary_bike");
  await expect(template.getByLabel(/Prosečan puls/)).toHaveCount(0);

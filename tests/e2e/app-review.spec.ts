@@ -60,7 +60,9 @@ test("task priorities use short quadrant labels and keep Q2 green", async ({ pag
 
 test("account currency selector offers native BTC and ETH wallets", async ({ page }) => {
   await page.goto("/finance/accounts");
-  const currency = page.locator('select[name="currencyCode"]').first();
+  await page.getByRole("button", { name: "Prikaži iznose", exact: true }).click();
+  const accountForm = page.locator("form").filter({ has: page.getByRole("heading", { name: "Novi račun", exact: true }) });
+  const currency = accountForm.getByRole("combobox", { name: "Valuta računa", exact: true });
   await expect(currency).toHaveValue("EUR");
   for (const code of ["BTC", "ETH"]) {
     await currency.selectOption(code);

@@ -34,7 +34,7 @@ test("creates an account, category and expenses with hidden amounts on mobile an
 
   await page.goto("/finance/settings");
   await page.getByRole("button", { name: "Prikaži iznose" }).click();
-  await page.getByLabel("Naziv kategorije").fill("Browser proba hrana");
+  await page.getByRole("textbox", { name: "Naziv kategorije", exact: true }).fill("Browser proba hrana");
   await page.getByRole("button", { name: "Kreiraj kategoriju" }).click();
   await expect(page.locator("li").filter({ hasText: "Browser proba hrana" })).toBeVisible();
 

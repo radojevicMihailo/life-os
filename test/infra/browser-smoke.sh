@@ -10,7 +10,7 @@ cleanup() {
   status=$?
   trap - EXIT
   if ((status != 0)); then docker logs "$name" >&2 || true; fi
-  docker rm -f "$name" >/dev/null 2>&1 || true
+  docker rm -f --volumes "$name" >/dev/null 2>&1 || true
   exit "$status"
 }
 trap cleanup EXIT

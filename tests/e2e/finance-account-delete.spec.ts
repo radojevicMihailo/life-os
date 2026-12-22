@@ -5,6 +5,7 @@ test("deletes an unused account only after confirmation",async({page})=>{
  await page.goto("/access");await page.getByLabel("Lozinka").fill(process.env.LIFE_OS_E2E_PASSWORD??"life-os-disposable-smoke-password-2026");
  await page.getByRole("button",{name:"Prijavi se"}).click();await expect(page).toHaveURL("/");
  await page.goto("/finance/accounts");
+ await page.getByRole("button",{name:"Prikaži iznose",exact:true}).click();
  const create=page.locator("form").filter({has:page.getByRole("heading",{name:"Novi račun",exact:true})});
  await create.getByLabel("Naziv računa").fill(name);await create.getByLabel("Podvrsta računa").fill("cash");
  await create.getByRole("button",{name:"Kreiraj račun"}).click();

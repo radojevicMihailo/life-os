@@ -56,11 +56,11 @@ export function TasksToolbar({
         />
         <button className="min-h-11 rounded-xl border border-border px-3 text-sm hover:bg-accent" type="submit">Traži</button>
       </form>
-      <div className="inline-flex rounded-2xl border border-border bg-card shadow-sm p-0.5 text-sm">
+      <div role="group" aria-label="Prikaz zadataka" className="inline-flex rounded-full border border-border bg-card shadow-sm p-0.5 text-sm">
         <button
           type="button"
           onClick={() => setParam("view", "grouped")}
-          className={`flex items-center gap-1 rounded px-2 py-1 ${
+          className={`flex items-center gap-1 rounded-full px-2 py-1 ${
             view === "grouped" ? "bg-accent text-foreground" : "text-foreground/70"
           }`}
           aria-pressed={view === "grouped"}
@@ -70,7 +70,7 @@ export function TasksToolbar({
         <button
           type="button"
           onClick={() => setParam("view", "flat")}
-          className={`flex items-center gap-1 rounded px-2 py-1 ${
+          className={`flex items-center gap-1 rounded-full px-2 py-1 ${
             view === "flat" ? "bg-accent text-foreground" : "text-foreground/70"
           }`}
           aria-pressed={view === "flat"}

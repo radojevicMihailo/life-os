@@ -16,6 +16,18 @@ test("push resources stay public while device APIs require authentication", asyn
   expect((await request.get("/icon-192.png")).status()).toBe(200);
   expect((await request.get("/api/push")).status()).toBe(401);
 });
+test("Pomodoro notification controls load without page errors and can be toggled", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.context().grantPermissions(["notifications"]);
+  await signIn(page);
+  await page.goto("/pomodoro");
+  const enable = page.getByRole("button", { name: "Uključi obaveštenja", exact: true });
+  await enable.click();
+  await page.getByRole("button", { name: "Isključi obaveštenja", exact: true }).click();
+  await expect(enable).toBeVisible();
+  expect(errors).toEqual([]);
+});
 test("device controls register, test and disable a subscription without page overflow", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

@@ -264,12 +264,12 @@ export function CalendarView({
           <CalendarPeriodSelect month={cursor.getMonth()} year={cursor.getFullYear()} onMonthChange={(month) => setCursor((date) => changeCalendarMonth(date, month))} onYearChange={(year) => setCursor((date) => changeCalendarYear(date, year))} />
           {toolbarExtras}
         </div>
-        <div role="group" aria-label="Prikaz kalendara" className="inline-flex rounded-2xl border border-border bg-card shadow-sm p-0.5 text-sm">
+        <div role="group" aria-label="Prikaz kalendara" className="inline-flex rounded-full border border-border bg-card shadow-sm p-0.5 text-sm">
           <button
             type="button"
             onClick={() => setView("day")}
             aria-pressed={view === "day"}
-            className={`min-h-11 rounded px-3 py-1 ${view === "day" ? "bg-accent text-foreground" : "text-foreground/70"}`}
+            className={`min-h-11 rounded-full px-3 py-1 ${view === "day" ? "bg-accent text-foreground" : "text-foreground/70"}`}
           >
             Dan
           </button>
@@ -277,7 +277,7 @@ export function CalendarView({
             type="button"
             onClick={() => setView("week")}
             aria-pressed={view === "week"}
-            className={`min-h-11 rounded px-3 py-1 ${
+            className={`min-h-11 rounded-full px-3 py-1 ${
               view === "week" ? "bg-accent text-foreground" : "text-foreground/70"
             }`}
           >
@@ -287,7 +287,7 @@ export function CalendarView({
             type="button"
             onClick={() => setView("month")}
             aria-pressed={view === "month"}
-            className={`min-h-11 rounded px-3 py-1 ${
+            className={`min-h-11 rounded-full px-3 py-1 ${
               view === "month" ? "bg-accent text-foreground" : "text-foreground/70"
             }`}
           >

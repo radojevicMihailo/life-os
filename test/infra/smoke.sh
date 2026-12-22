@@ -11,14 +11,18 @@ cleanup() {
   status=$?
   trap - EXIT
   if ((status != 0)); then docker logs "$name" >&2 || true; fi
-  docker rm -f "$name" >/dev/null 2>&1 || true
+  docker rm -f --volumes "$name" >/dev/null 2>&1 || true
   docker volume rm "$volume" >/dev/null 2>&1 || true
   rm -f "$backup"
   exit "$status"
 }
 trap cleanup EXIT
 docker volume create "$volume" >/dev/null
-docker run -d --name "$name" --memory=256m --memory-swap=256m --cpus=1 -e "LIFE_OS_ACCESS_PASSWORD=$access_password" -v "$volume:/data" "$image" >/dev/null
+# Enable the shortcut route in this disposable container so the 401 check reaches authentication.
+docker run -d --name "$name" --memory=256m --memory-swap=256m --cpus=1 \
+  -e "LIFE_OS_ACCESS_PASSWORD=$access_password" \
+  -e ACCESS_TOKEN_PEPPER=smoke-test-only -e SHORTCUT_TOKEN_HASH=smoke-test-only \
+  -v "$volume:/data" "$image" >/dev/null
 healthy() {
   local attempt
   for ((attempt=0; attempt<90; attempt++)); do

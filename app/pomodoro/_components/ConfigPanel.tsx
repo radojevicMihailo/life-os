@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { usePomodoro } from "@/lib/pomodoro/context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,10 +69,9 @@ export function ConfigPanel() {
   const cfg = state.config;
   const disabled = state.status !== "idle";
 
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const canEnableNotifications =
-    typeof window !== "undefined" &&
-    "Notification" in window &&
-    Notification.permission !== "denied";
+    mounted && "Notification" in window && Notification.permission !== "denied";
 
   return (
     <div className="mt-6 grid gap-4 rounded-2xl border border-border bg-card shadow-sm p-4">

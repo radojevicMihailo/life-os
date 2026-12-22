@@ -66,41 +66,30 @@ describe("CSV exports", () => {
   });
 
   it("cancels the underlying async iterator and lets its producer settle", async () => {
-    let releaseNext: ((value: IteratorResult<readonly string[]>) => void) | undefined;
-    let returned = false;
-    let producerSettled = false;
-    let notifyNextStarted: () => void;
-    const nextStarted = new Promise<void>((resolve) => { notifyNextStarted = resolve; });
+    const nextStarted = Promise.withResolvers<void>();
+    const producer = Promise.withResolvers<IteratorResult<readonly string[]>>();
     const rows: AsyncIterable<readonly string[]> = {
       [Symbol.asyncIterator]() {
         return {
           next: () => {
-            notifyNextStarted();
-            return new Promise<IteratorResult<readonly string[]>>((resolve) => {
-              releaseNext = resolve;
-            });
+            nextStarted.resolve();
+            return producer.promise;
           },
           return: async () => {
-            returned = true;
-            releaseNext?.({ done: true, value: undefined });
+            producer.resolve({ done: true, value: undefined });
             return { done: true, value: undefined };
           },
         };
       },
     };
-    const iterator = rows[Symbol.asyncIterator]();
-    const producer = iterator.next().then(() => { producerSettled = true; });
-    const stream = createCsvStream(["ID"], {
-      [Symbol.asyncIterator]: () => iterator,
-    });
-    const reader = stream.getReader();
+    const reader = createCsvStream(["ID"], rows).getReader();
 
-    await reader.read();
-    await nextStarted;
+    await reader.read(); // CSV header
+    const pendingRead = reader.read();
+    await nextStarted.promise;
     await reader.cancel("download-abandoned");
 
-    expect(returned).toBe(true);
-    await producer;
-    expect(producerSettled).toBe(true);
+    await expect(pendingRead).resolves.toMatchObject({ done: true });
+    await expect(producer.promise).resolves.toMatchObject({ done: true });
   });
 });
