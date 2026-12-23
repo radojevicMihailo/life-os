@@ -33,10 +33,13 @@ it("shows only main sections in the sidebar", () => {
   for (const href of ["/task-manager", "/finance", "/physical", "/routines", "/habits", "/goals", "/notes", "/meals", "/travels", "/podcasts"]) expect(html).toContain(`href="${href}"`);
   expect(html).not.toContain("aria-expanded=");
 });
-it("streams the dashboard with priority actions, chronological agenda, and a quick-add menu", async () => {
+it("shows the date without a quick-add menu above the dashboard panels", async () => {
   const html = await renderStream(createElement(Home));
-  for (const copy of ["Čitanje", "Putovanje", "Rad na projektu", "Prioritetni zadaci", "Pomeri termin", "Završi", "Dodaj"]) expect(html).toContain(copy);
-  expect(html).toMatch(/aria-haspopup="menu"[^>]*>.*?Dodaj/);
+  const header = html.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
+  expect(header).toContain(">Danas</h1>");
+  expect(header).toMatch(/<time\b/i);
+  expect(header).not.toContain("Dodaj");
+  for (const copy of ["Čitanje", "Putovanje", "Rad na projektu", "Prioritetni zadaci", "Pomeri termin", "Završi"]) expect(html).toContain(copy);
   expect(html).toMatch(/datetime="2026-09-26T08:00:00Z"/i);
   expect(html).not.toContain("Danas biram");
   expect(html.indexOf('aria-label="Prioritetni zadaci"')).toBeLessThan(html.indexOf('aria-label="Današnji plan"'));

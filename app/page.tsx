@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { belgradeDayKey } from "@/lib/day";
 import { CalendarPanel, DashboardPanelLoading, GoalsPanel, HabitsPanel, TasksPanel } from "./_components/dashboard-panels";
-import { DashboardQuickAdd } from "./_components/dashboard-quick-add";
 import { RoutinePanel } from "./routines/_components/panel";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +16,11 @@ export default function Home() {
 
   return (
     <div className="today-dashboard pb-8">
-      <header className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-border pb-5 sm:mb-7 sm:pb-6">
+      <header className="mb-5 grid items-center gap-x-3 gap-y-1 border-b border-border pb-5 sm:mb-7 sm:grid-cols-[minmax(0,1fr)_auto] sm:pb-6">
         <h1 className="font-serif text-5xl font-semibold tracking-tight sm:text-6xl dark:font-sans dark:text-4xl dark:sm:text-5xl">Danas</h1>
-        <time dateTime={belgradeDayKey(now)} className="col-span-2 font-serif text-lg text-primary italic first-letter:uppercase sm:col-span-1 sm:text-2xl dark:font-sans dark:text-sm dark:text-muted-foreground dark:not-italic">
+        <time dateTime={belgradeDayKey(now)} className="font-serif text-lg text-primary italic first-letter:uppercase sm:text-2xl dark:font-sans dark:text-sm dark:text-muted-foreground dark:not-italic">
           {todayLabel}
         </time>
-        <div className="col-start-2 row-start-1 justify-self-end sm:row-span-2"><DashboardQuickAdd /></div>
       </header>
 
       <Suspense fallback={<DashboardPanelLoading title="Rutine" />}>

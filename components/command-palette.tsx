@@ -10,7 +10,7 @@ import { mainSections } from "@/components/main-sections";
 import { navigationMatches, type SearchResult } from "@/lib/search";
 
 export const OPEN_COMMANDS = "life-os:commands";
-export const quickLinks = [
+const quickLinks = [
   { href: "/tasks?new=1", title: "Novi zadatak" },
   { href: "/finance/transactions#new-transaction", title: "Novi trošak" },
   { href: "/notes?new=1", title: "Nova beleška" },
