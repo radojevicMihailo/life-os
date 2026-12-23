@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, date, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import type { RoutinePlan, StepResult } from "@/lib/routines/model";
+import type { RoutinePlan, RoutineRunPlan, StepResult } from "@/lib/routines/model";
 
 export const routine = pgTable("routines", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -17,7 +17,7 @@ export const routineRun = pgTable("routine_runs", {
   day: date("day").notNull(),
   period: text("period").notNull(),
   routineId: uuid("routine_id").notNull().references(() => routine.id),
-  plan: jsonb("plan").$type<RoutinePlan>().notNull(),
+  plan: jsonb("plan").$type<RoutineRunPlan>().notNull(),
   selected: boolean("selected").default(true).notNull(),
   custom: boolean("custom").default(false).notNull(),
   results: jsonb("results").$type<StepResult[]>().default([]).notNull(),

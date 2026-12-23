@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import { belgradeDayKey } from "@/lib/day";
 import { historyPageSize, loadHistory } from "@/lib/routines/store";
 import { RoutinePurpose, RoutineSymbol } from "../_components/appearance";
 
@@ -9,6 +10,7 @@ export default async function RoutineHistory({ searchParams }: { searchParams: P
   const value = Number((await searchParams).page);
   const page = Number.isInteger(value) && value >= 1 && value <= 100000 ? value : 1;
   const runs = await loadHistory(page);
+  const today = belgradeDayKey(new Date());
   return <div className="mx-auto max-w-3xl space-y-5 pb-6">
     <Link className="inline-flex min-h-10 items-center text-sm text-muted-foreground hover:underline" href="/routines"><ChevronLeft className="size-4" />Rutine</Link>
     <h1 className="text-3xl font-semibold">Istorija rutina</h1>
@@ -31,6 +33,10 @@ export default async function RoutineHistory({ searchParams }: { searchParams: P
             <span className="shrink-0 text-muted-foreground">{!result ? "Nezavršeno" : result.status === "done" ? "Urađeno" : "Preskočeno"}</span>
           </li>;
         })}</ol>
+        {r.day === today && r.selected && <div className="mt-1 flex flex-wrap gap-x-4 font-medium text-primary">
+          <Link href={`/?routine=${r.routineId}`} className="inline-flex min-h-11 items-center hover:underline">Otvori vodič</Link>
+          <Link href={`/routines/edit?id=${r.routineId}&mode=today`} className="inline-flex min-h-11 items-center hover:underline">Promeni samo za danas</Link>
+        </div>}
       </details>;
     })}
     <nav className="flex gap-5 text-sm underline">

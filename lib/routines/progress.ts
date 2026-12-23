@@ -1,7 +1,6 @@
-import { isDeepStrictEqual } from "node:util";
 import { belgradeClock, belgradeDayBounds } from "@/lib/day";
-import type { RoutineCommand, RoutinePlan, StepResult } from "./model";
-import { clockMinutes, pendingSteps } from "./model";
+import type { RoutineCommand, RoutineRunPlan, StepResult } from "./model";
+import { clockMinutes, pendingSteps, resultsAfterEdit } from "./model";
 
 export class RoutineError extends Error {}
 export const staleMessage = "Rutina je u međuvremenu promenjena. Osveži stranicu i pokušaj ponovo.";
@@ -20,22 +19,30 @@ function routineStart(day: string, time: string | undefined, now: Date) {
 }
 
 export function updateProgress(
-  state: { plan: RoutinePlan; results: StepResult[]; startedAt: Date | null; custom: boolean },
+  state: { plan: RoutineRunPlan; results: StepResult[]; startedAt: Date | null; custom: boolean },
   command: Extract<RoutineCommand, { runRevision: number }>,
   now: Date,
 ) {
   const { plan, results, startedAt, custom } = state;
-  const [next, ...remaining] = pendingSteps(state);
   if (command.action === "today") {
-    if (startedAt && command.schedule) throw new RoutineError(staleMessage);
-    const resolved = new Set(results.map(r => r.id));
-    const locked = plan.steps.filter(s => resolved.has(s.id));
-    if (!isDeepStrictEqual(command.steps.filter(s => resolved.has(s.id)), locked)) {
-      throw new RoutineError("Zabeležene korake nije moguće promeniti.");
-    }
-    const purpose = command.purpose ?? plan.purpose;
-    return { results, startedAt, plan: { ...plan, ...command.schedule, steps: command.steps, purpose }, custom: true };
+    if ((startedAt && command.schedule) || (!startedAt && command.startTime)) throw new RoutineError(staleMessage);
+    const { steps, title = plan.title, purpose = plan.purpose } = command;
+    return {
+      results: resultsAfterEdit(plan.steps, steps, results),
+      startedAt: command.startTime ? routineStart(command.day, command.startTime, now) : startedAt,
+      plan: { ...plan, ...command.schedule, steps, title, purpose }, custom: true,
+    };
   }
+  if (command.action === "restart") {
+    if (!startedAt) throw new RoutineError(staleMessage);
+    return { plan, results: [], startedAt: null, custom };
+  }
+  if (command.action === "undo") {
+    const kept = results.filter(r => r.id !== command.stepId);
+    if (!startedAt || kept.length === results.length) throw new RoutineError(staleMessage);
+    return { plan, results: kept, startedAt, custom };
+  }
+  const [next, ...remaining] = pendingSteps(state);
   if (!next) throw new RoutineError(staleMessage);
   if (command.action === "start") {
     if (startedAt) throw new RoutineError(staleMessage);

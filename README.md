@@ -128,10 +128,16 @@ U polje **Svrha rutine** možeš da upišeš cilj ili svoja razmišljanja. Vodi�
 
 - **Postavi kao aktivnu** bira podrazumevanu rutinu za taj deo dana. Ostale varijante ostaju sačuvane. Ako se aktivna rutina ne izvodi tog dana, drugu možeš izabrati ručno.
 - **Izmeni rutinu** menja sačuvanu svrhu, korake i raspored. Vodič za započetu ili posebno izabranu rutinu koristi svoju kopiju do kraja dana.
-- **Samo danas** bira drugu varijantu. **Promeni samo za danas** uređuje svrhu i preostale korake, a pre pokretanja i planirani početak i podsetnik. Svaka varijanta pamti sopstveni napredak. Dnevni izbor ističe u ponoć po vremenu u Beogradu.
+- **Samo danas** bira drugu varijantu. Svaka varijanta pamti sopstveni napredak. Dnevni izbor ističe u ponoć po vremenu u Beogradu.
+- Iz **Istorije rutina** možeš da otvoriš vodič ili uređivanje za danas izabranu varijantu.
+- **Promeni samo za danas** menja naziv, svrhu i sve korake, čak i kad završiš rutinu. Pre pokretanja možeš da podesiš planirani početak i podsetnik, a kasnije da ispraviš stvarni početak. Promena vrste ili veze koraka vraća ga među nezavršene.
+- U vodiču na ekranu **Danas** otvori **Svi koraci** i izaberi **Vrati** uz urađen ili preskočen korak. Ostali koraci zadržavaju svoje oznake.
+- **Kreni ispočetka** uz potvrdu briše vreme početka i sve oznake u današnjoj varijanti. Današnje izmene koraka ostaju. Rutina se ponovo prikazuje u istoriji kad je pokreneš. Raniji dani i sačuvani šablon ostaju isti.
 
 **Samo obavezni** preskače preostale opcione korake. **Pomeri na kraj** ostavlja korak za kasnije u istoj rutini. U istoriji su urađeni, preskočeni i nezavršeni koraci odvojeni.
 
-Potvrda povezanog koraka beleži naviku (jedno ponavljanje za brojčanu naviku), završava zadatak ili upisuje obrok iz šablona. Za trening se otvara izabrani plan u obrascu za beleženje rezultata. Kad pokreneš Pomodoro, tajmer koristi trajanje koraka ili uobičajeno trajanje rada iz tvojih podešavanja ako su minuti prazni. Ako uključiš podsetnik uz zakazanu rutinu, postojeći Web Push šalje obaveštenje deset minuta pre početka na uređajima sa uključenim notifikacijama.
+Potvrda povezanog koraka beleži naviku (jedno ponavljanje za brojčanu naviku), završava zadatak ili upisuje obrok iz šablona. Vraćanje koraka, uklanjanje i restart čuvaju ove upise. Ponovna potvrda istog koraka sa istom vezom u današnjoj varijanti neće ih duplirati.
+
+Za trening se otvara izabrani plan u obrascu za beleženje rezultata. Kad pokreneš Pomodoro, tajmer koristi trajanje koraka ili uobičajeno trajanje rada iz tvojih podešavanja ako su minuti prazni. Ako uključiš podsetnik uz zakazanu rutinu, postojeći Web Push šalje obaveštenje deset minuta pre početka na uređajima sa uključenim notifikacijama.
 
 Za proveru na zasebnom lokalnom PostgreSQL serveru sa dozvolom za kreiranje baze postavi `DATABASE_URL` i pokreni `node --conditions=react-server --import tsx tests/routines/store-smoke.mts`. Test kreira privremenu bazu i po završetku je briše. Testove iz `tests/e2e/routines.spec.ts` pokreći protiv testne aplikacije sa privremenim podacima.

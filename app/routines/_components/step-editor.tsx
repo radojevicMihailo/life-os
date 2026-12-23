@@ -3,10 +3,10 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { linkLabels, maxStepMinutes, type Catalog, type Step } from "@/lib/routines/model";
+import { linkLabels, maxStepMinutes, type Catalog, type Step, type StepResult } from "@/lib/routines/model";
 
-export function StepEditor({ step, time, index, count, patch, move, remove, catalog }: {
-  step: Step; time?: string; index: number; count: number; catalog: Catalog;
+export function StepEditor({ step, time, status, index, count, patch, move, remove, catalog }: {
+  step: Step; time?: string; status?: StepResult["status"]; index: number; count: number; catalog: Catalog;
   patch: (change: Partial<Step>) => void; move: (offset: number) => void; remove: () => void;
 }) {
   const number = index + 1;
@@ -17,6 +17,7 @@ export function StepEditor({ step, time, index, count, patch, move, remove, cata
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-xs font-semibold uppercase tracking-wider text-primary">Korak {number}</span>
         {time && <span className="text-sm font-medium tabular-nums">{time}</span>}
+        {status && <span className="text-xs font-medium text-muted-foreground">{status === "done" ? "Urađeno" : "Preskočeno"}</span>}
       </div>
       <div className="flex">
         <Button type="button" size="icon-lg" variant="ghost" aria-label={`Pomeri korak ${number} gore`} disabled={!index} onClick={() => move(-1)}><ArrowUp /></Button>

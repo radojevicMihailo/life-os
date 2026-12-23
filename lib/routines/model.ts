@@ -45,10 +45,12 @@ export const planSchema = schedule.safeExtend({
 });
 
 export type RoutinePlan = z.infer<typeof planSchema>;
+// Only the saved daily snapshot can remember side effects from an earlier pass.
+export type RoutineRunPlan = RoutinePlan & { recordedLinks?: string[] };
 export type Step = RoutinePlan["steps"][number];
 export type StepResult = { id: string; status: "done" | "skipped"; at: string };
 export type DayEntry = {
-  id: string; period: string; day: string; plan: RoutinePlan;
+  id: string; period: string; day: string; plan: RoutineRunPlan;
   revision: number; runRevision: number; startedAt: Date | null; custom: boolean; results: StepResult[];
 };
 export type RoutineDay = {
@@ -64,10 +66,13 @@ export const commandSchema = z.discriminatedUnion("action", [
   ref.extend({ action: z.enum(["activate", "deactivate", "archive", "restore"]) }),
   ref.extend({ action: z.literal("choose"), day: z.iso.date() }),
   current.extend({
-    action: z.literal("today"), steps: planSchema.shape.steps, purpose: planSchema.shape.purpose, schedule: schedule.optional(),
+    action: z.literal("today"), steps: planSchema.shape.steps, purpose: planSchema.shape.purpose,
+    title: planSchema.shape.title.optional(), schedule: schedule.optional(),
+    startTime: schedule.shape.time.min(1, "Unesi vreme početka.").optional(),
   }),
   current.extend({ action: z.enum(["start", "shorten"]), startTime: schedule.shape.time.optional() }),
-  current.extend({ action: z.enum(["done", "skip", "later"]), stepId: z.uuid() }),
+  current.extend({ action: z.literal("restart") }),
+  current.extend({ action: z.enum(["done", "skip", "later", "undo"]), stepId: z.uuid() }),
 ]);
 export type RoutineCommand = z.infer<typeof commandSchema>;
 
@@ -116,6 +121,16 @@ export function stepTimes(steps: Step[], start: string | Date, results: StepResu
 export function pendingSteps(entry: Pick<DayEntry, "results" | "plan">) {
   const resolved = new Set(entry.results.map(r => r.id));
   return entry.plan.steps.filter(s => !resolved.has(s.id));
+}
+
+export function stepActionKey({ id, kind, ref }: Step) {
+  return `${id}/${kind}/${ref ?? ""}`;
+}
+
+export function resultsAfterEdit(original: Step[], steps: Step[], results: StepResult[]) {
+  const actions = new Set(original.map(stepActionKey));
+  const kept = new Set(steps.filter(s => actions.has(stepActionKey(s))).map(s => s.id));
+  return results.filter(r => kept.has(r.id));
 }
 
 export function entryRef({ id, period, revision, runRevision, day }: DayEntry) {

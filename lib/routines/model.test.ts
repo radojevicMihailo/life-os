@@ -140,13 +140,62 @@ describe("rutine", () => {
     ]) expect(planSchema.safeParse({ ...plan, ...patch }).success).toBe(false);
     expect(commandSchema.safeParse({ ...target, action: "today", day: "2026-02-30", steps: plan.steps }).success).toBe(false);
   });
-  it("keeps completed steps intact and moves pending ones without rewriting the template", () => {
+  it("can undo any resolved step after completion without losing other results or the start time", () => {
+    const [water, breakfast, walk] = plan.steps;
+    const done = updateProgress(run, { ...target, action: "done", stepId: water.id }, now);
+    const skipped = updateProgress(done, { ...target, action: "skip", stepId: breakfast.id }, now);
+    const finished = updateProgress(skipped, { ...target, action: "done", stepId: walk.id }, now);
+    const restored = updateProgress(finished, { ...target, action: "undo", stepId: water.id }, now);
+    expect(restored.startedAt).toBe(now);
+    expect(restored.results).toEqual(finished.results.slice(1));
+    expect(pendingSteps(restored)).toEqual([water]);
+    expect(() => updateProgress(restored, { ...target, action: "undo", stepId: water.id }, now)).toThrow();
+    const both = updateProgress(restored, { ...target, action: "undo", stepId: breakfast.id }, now);
+    expect(pendingSteps(both)).toEqual([water, breakfast]);
+    expect(finished.results).toHaveLength(3);
+  });
+  it("restarts a completed routine with today's edits and allows a fresh actual start", () => {
+    const state = { ...run, results: plan.steps.map(s => ({
+      id: s.id, status: s.optional ? "skipped" as const : "done" as const, at: now.toISOString(),
+    })) };
+    const reset = updateProgress(state, { ...target, action: "restart" }, now);
+    expect(reset).toEqual({ plan: short.plan, results: [], startedAt: null, custom: true });
+    expect(pendingSteps(reset)).toEqual(short.plan.steps);
+    expect(() => updateProgress(reset, { ...target, action: "restart" }, now)).toThrow();
+    expect(() => updateProgress(reset, { ...target, action: "done", stepId: plan.steps[0].id }, now)).toThrow();
+    expect(updateProgress(reset, { ...target, action: "start", startTime: "08:10" }, now).startedAt)
+      .toEqual(new Date("2026-12-20T07:10:00Z"));
+  });
+  it("allows edits and removal of completed steps while keeping results tied to the same action", () => {
+    const [water, breakfast, walk] = plan.steps;
+    const state = { ...run, results: plan.steps.map(s => ({ id: s.id, status: "done" as const, at: now.toISOString() })) };
+    const changed = updateProgress(state, { ...target, action: "today", steps: [
+      { ...walk, title: "Duži krug", minutes: 20 }, { ...water, kind: "habit", ref: randomUUID() },
+    ] }, now);
+    expect(changed.plan.steps.map(s => s.title)).toEqual(["Duži krug", water.title]);
+    expect(changed.results).toEqual([state.results[2]]);
+    expect(pendingSteps(changed).map(s => s.id)).toEqual([water.id]);
+    expect(state.plan.steps[1]).toEqual(breakfast);
+    expect(state.results).toHaveLength(3);
+  });
+  it("can correct today's name and actual start without changing the plan or starting an idle routine", () => {
+    const today = { ...target, action: "today" as const, steps: plan.steps, title: "Kasno jutro", startTime: "08:05" };
+    const corrected = updateProgress(run, today, now);
+    expect(corrected.startedAt).toEqual(new Date("2026-12-20T07:05:00Z"));
+    expect(corrected.plan.title).toBe("Kasno jutro");
+    expect(corrected.plan.time).toBe("08:00");
+    expect(run.plan.title).toBe("Kratka");
+    expect(() => updateProgress({ ...run, startedAt: null }, today, now)).toThrow();
+    expect(() => updateProgress(run, { ...today, startTime: "09:00" }, now)).toThrow();
+    expect(commandSchema.safeParse({ ...today, startTime: "" }).success).toBe(false);
+  });
+  it("moves pending steps and keeps results for completed steps left in the daily plan", () => {
     const [water, breakfast, walk] = plan.steps;
     const first = updateProgress(run, { ...target, action: "done", stepId: water.id }, now);
     const later = updateProgress(first, { ...target, action: "later", stepId: breakfast.id }, now);
     expect(pendingSteps(later)).toEqual([walk, breakfast]);
     expect(pendingSteps(run)).toEqual([water, breakfast, walk]);
-    expect(() => updateProgress(later, { ...target, action: "today", steps: [breakfast] }, now)).toThrow();
+    expect(updateProgress(later, { ...target, action: "today", steps: [breakfast] }, now).results).toEqual([]);
     expect(() => updateProgress(later, { ...target, action: "done", stepId: water.id }, now)).toThrow();
     const changed = updateProgress(later, { ...target, action: "today", steps: [water, { ...walk, minutes: 5 }] }, now);
     expect(changed.results).toEqual(first.results);

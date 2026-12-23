@@ -3,16 +3,22 @@
 import { Suspense, use, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, CalendarClock, Check, ChevronDown, CircleCheck, Clock3, Dumbbell, ListOrdered, Pencil, Play, Timer } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, ChevronDown, CircleCheck, Clock3, Dumbbell, ListOrdered, Pencil, Play, RotateCcw, Timer, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { belgradeClock, belgradeDayBounds, belgradeDayKey } from "@/lib/day";
-import { entryRef, pendingSteps, stepMinutes, stepTimes, type DayEntry, type RoutineDay } from "@/lib/routines/model";
+import { entryRef, pendingSteps, stepActionKey, stepMinutes, stepTimes, type DayEntry, type RoutineDay, type Step } from "@/lib/routines/model";
 import { usePomodoro } from "@/lib/pomodoro/context";
 import { RoutinePurpose, RoutineSymbol, tones } from "./appearance";
 import { useRoutineAction } from "./use-routine-action";
 
 type Appointment = Promise<{ title: string; startsAt: number; endsAt?: number; now: number } | null>;
+
+const completionLabels: Partial<Record<Step["kind"], string>> = {
+  meal: "Gotovo i upiši obrok",
+  habit: "Gotovo i upiši naviku",
+  task: "Završi zadatak",
+};
 
 function TimeAvailable({ appointment, minutes, requiredMinutes }: {
   appointment: Appointment; minutes: number; requiredMinutes: number | null;
@@ -36,7 +42,9 @@ function TimeAvailable({ appointment, minutes, requiredMinutes }: {
   </p>;
 }
 
-function RoutineSteps({ entry, times }: { entry: DayEntry; times: Map<string, string> }) {
+function RoutineSteps({ entry, times, pending, undo }: {
+  entry: DayEntry; times: Map<string, string>; pending: boolean; undo: (stepId: string) => void;
+}) {
   return <details className="group min-w-0 open:w-full">
     <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium hover:text-primary [&::-webkit-details-marker]:hidden">
       <ListOrdered className="size-4" /> Svi koraci <ChevronDown className="size-3.5 group-open:rotate-180" />
@@ -47,10 +55,13 @@ function RoutineSteps({ entry, times }: { entry: DayEntry; times: Map<string, st
       return <li key={s.id} className="flex items-baseline gap-2 py-2">
         <span className="w-5 shrink-0 text-muted-foreground">{i+1}.</span>
         <span className="min-w-0 flex-1 break-words">
-          {times.has(s.id) && <span className="mr-2 block font-medium tabular-nums text-primary sm:inline-block sm:min-w-24">{times.get(s.id)}</span>}
+          {times.size > 0 && <span className="mr-2 block font-medium tabular-nums text-primary sm:inline-block sm:min-w-24">{times.get(s.id)}</span>}
           {s.title}{s.optional && <span className="text-xs text-muted-foreground"> · opciono</span>}
+          {status && <span className="block text-xs text-muted-foreground sm:ml-2 sm:inline">{status}</span>}
         </span>
-        {(status || s.minutes !== null) && <span className="shrink-0 text-muted-foreground">{status ?? `${s.minutes} min`}</span>}
+        {result ? <Button size="sm" variant="ghost" className="min-h-11 gap-1 text-primary" aria-label={`Vrati korak ${s.title}`}
+          disabled={pending} onClick={() => undo(s.id)}><Undo2 />Vrati</Button>
+          : s.minutes !== null && <span className="shrink-0 text-muted-foreground">{s.minutes} min</span>}
       </li>;
     })}</ol>
   </details>;
@@ -81,11 +92,25 @@ function CurrentRoutine({ entry, today, appointment, select }: {
   const focusing = timer.state.routineFocus?.key === focusKey;
   const progress = results.length / plan.steps.length * 100;
   const working = started && !!step;
+  const recorded = step && plan.recordedLinks?.includes(stepActionKey(step));
 
   function record(action: "done" | "skip" | "later") {
     run({ ...current, action, stepId: step.id }, action === "later" ? "Korak je pomeren na kraj." : undefined, () => {
       if (focusing) timer.reset();
     });
+  }
+
+  function restart() {
+    if (!window.confirm("Krenuti ispočetka? Brišu se vreme početka i sve oznake za danas. Današnji koraci, upisane navike, zadaci i obroci ostaju sačuvani.")) return;
+    run({ ...current, action: "restart" }, "Rutina je spremna za novi početak.", () => {
+      if (timer.state.routineFocus?.key.startsWith(entry.day + "/" + entry.id + "/")) timer.reset();
+      setStartTime("");
+      select(entry.id);
+    });
+  }
+
+  function undo(stepId: string) {
+    run({ ...current, action: "undo", stepId }, "Korak je vraćen među nezavršene.", () => select(entry.id));
   }
 
   return <div className="space-y-4" aria-busy={pending}>
@@ -141,12 +166,15 @@ function CurrentRoutine({ entry, today, appointment, select }: {
         <Input id={startId} type="time" placeholder="Sada" disabled={pending} value={startTime} onChange={e => setStartTime(e.target.value)} />
       </div>
     </div>}
+    {working && recorded && <p className="text-sm text-muted-foreground">
+      Ovaj korak je već evidentiran. Potvrda samo vraća oznaku u rutini.
+    </p>}
     <div className="flex flex-wrap items-center gap-2">
       {!step ? other && <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal break-words" onClick={() => select(other.id)}>Sledi · {other.period} <ArrowRight /></Button>
         : !started ? <Button size="lg" disabled={pending} onClick={() => run({ action: "start", ...current, startTime }, undefined, () => select(entry.id))}><Play />Pokreni rutinu</Button>
         : <>
           <Button size="lg" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={pending} onClick={() => record("done")}>
-            <Check />{step.kind === "meal" ? "Gotovo i upiši obrok" : step.kind === "habit" ? "Gotovo i upiši naviku" : step.kind === "task" ? "Završi zadatak" : "Gotovo"}
+            <Check />{recorded ? "Gotovo" : completionLabels[step.kind] ?? "Gotovo"}
           </Button>
           {next && <Button className="min-h-11" variant="outline" disabled={pending} onClick={() => record("later")}>Pomeri na kraj</Button>}
           <Button className="min-h-11" variant="ghost" disabled={pending} onClick={() => record("skip")}>Preskoči</Button>
@@ -175,7 +203,11 @@ function CurrentRoutine({ entry, today, appointment, select }: {
         </select>
       </label>}
     <div className="flex flex-wrap items-start justify-between gap-x-4 border-t border-border/60 pt-1">
-      <RoutineSteps entry={entry} times={times} />
+      <RoutineSteps entry={entry} times={times} pending={pending} undo={undo} />
+      {started && <button type="button" disabled={pending} onClick={restart}
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-primary disabled:opacity-50">
+        <RotateCcw className="size-3.5" />Kreni ispočetka
+      </button>}
       <Link href={`/routines/edit?id=${entry.id}&mode=today`} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
         <Pencil className="size-3.5" />Promeni samo za danas
       </Link>

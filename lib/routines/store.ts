@@ -9,7 +9,7 @@ import { mealTemplate } from "@/db/schema/meals";
 import { belgradeDayKey } from "@/lib/day";
 import { changeTaskStatus } from "@/lib/task-status";
 import { logMealTemplate } from "@/lib/meals/log-template";
-import { pendingSteps, routineDay, type Catalog, type RoutineCommand, type Step } from "./model";
+import { pendingSteps, routineDay, stepActionKey, type Catalog, type RoutineCommand, type Step } from "./model";
 import { RoutineError, staleMessage, updateProgress } from "./progress";
 
 export async function loadRoutines(now: Date, includeArchived = false) {
@@ -130,9 +130,19 @@ export async function applyRoutineCommand(command: RoutineCommand, now = new Dat
     if (!entry || entry.id !== r.id || entry.period !== command.period || entry.runRevision !== command.runRevision) {
       throw new RoutineError(staleMessage);
     }
-    const state = run ?? { plan: r.plan, results: [], startedAt: null, custom: false };
-    const patch = updateProgress(state, command, now);
-    const linked = command.action === "done" ? pendingSteps(entry)[0] : null;
+    const patch = updateProgress(entry, command, now);
+    // Undoing a result does not undo the meal, habit or task. Remember the original
+    // links before dropping the results, including runs started before this feature.
+    if (patch.results.length < entry.results.length) {
+      const done = new Set(entry.results.filter(r => r.status === "done").map(r => r.id));
+      const recorded = new Set(entry.plan.recordedLinks);
+      for (const step of entry.plan.steps) {
+        if (done.has(step.id) && step.ref && step.kind !== "workout") recorded.add(stepActionKey(step));
+      }
+      if (recorded.size) patch.plan = { ...patch.plan, recordedLinks: [...recorded] };
+    }
+    const step = command.action === "done" ? pendingSteps(entry)[0] : null;
+    const linked = step && !entry.plan.recordedLinks?.includes(stepActionKey(step)) ? step : null;
     if (linked) await completeLink(tx, linked, day);
     if (run) {
       await tx.update(routineRun).set({ ...patch, selected: true, updatedAt: now, revision: run.revision + 1 }).where(eq(routineRun.id, run.id));
