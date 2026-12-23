@@ -1,10 +1,11 @@
 import { z } from "zod";
 import type { Routine, RoutineRun } from "@/db/schema/routines";
-import { belgradeCalendarDate, belgradeDayKey } from "@/lib/day";
+import { belgradeCalendarDate, belgradeClock, belgradeDayKey } from "@/lib/day";
 import { weekdayBit } from "@/lib/habits/schedule";
 
 export const periodSuggestions = ["Jutro", "Prepodne", "Posao", "Popodne", "Trening", "Veče"];
 export const purposeMaxLength = 5000;
+export const maxStepMinutes = 1440;
 export const icons = ["sunrise", "sun", "coffee", "work", "activity", "book", "moon", "heart"] as const;
 export const colors = ["clay", "green", "gold", "violet", "blue"] as const;
 export const linkLabels = {
@@ -19,33 +20,36 @@ export function normalizePeriod(value: string) {
 }
 
 const period = z.string().transform(normalizePeriod).pipe(z.string().min(1, "Unesi deo dana.").max(60));
+const schedule = z.object({
+  time: z.string().regex(/^$|^([01]\d|2[0-3]):[0-5]\d$/, "Vreme nije ispravno."),
+  remind: z.boolean(),
+}).refine(p => !p.remind || p.time, "Za podsetnik unesi vreme početka.");
+
 const step = z.object({
   id: z.uuid(),
   title: z.string().trim().min(1, "Unesi naziv svakog koraka.").max(200),
-  minutes: z.number().int().min(1, "Unesi bar jedan minut ili ostavi trajanje prazno.").max(1440).nullable().default(null),
+  minutes: z.number().int().min(1, "Unesi bar jedan minut ili ostavi trajanje prazno.").max(maxStepMinutes).nullable().default(null),
   optional: z.boolean(),
   kind: z.enum(["plain", "habit", "task", "workout", "meal", "focus"]),
   ref: z.uuid().nullable(),
 }).refine(s => (s.kind === "plain" || s.kind === "focus") === (s.ref === null), "Izaberi šta povezuješ sa korakom.");
 
-export const planSchema = z.object({
+export const planSchema = schedule.safeExtend({
   title: z.string().trim().min(1, "Unesi naziv rutine.").max(100),
   purpose: z.string().trim().max(purposeMaxLength, `Svrha rutine može imati do ${purposeMaxLength} znakova.`).optional(),
   icon: z.enum(icons),
   color: z.enum(colors),
   days: z.number().int().min(1, "Izaberi bar jedan dan.").max(127),
-  time: z.string().regex(/^$|^([01]\d|2[0-3]):[0-5]\d$/, "Vreme nije ispravno."),
-  remind: z.boolean(),
   steps: z.array(step).min(1, "Dodaj bar jedan korak.").max(200)
     .refine(steps => new Set(steps.map(s => s.id)).size === steps.length, "Koraci moraju imati različite oznake."),
-}).refine(p => !p.remind || p.time, "Za podsetnik unesi vreme početka.");
+});
 
 export type RoutinePlan = z.infer<typeof planSchema>;
 export type Step = RoutinePlan["steps"][number];
 export type StepResult = { id: string; status: "done" | "skipped"; at: string };
 export type DayEntry = {
   id: string; period: string; day: string; plan: RoutinePlan;
-  revision: number; runRevision: number; started: boolean; custom: boolean; results: StepResult[];
+  revision: number; runRevision: number; startedAt: Date | null; custom: boolean; results: StepResult[];
 };
 export type RoutineDay = {
   day: string; entries: DayEntry[]; suggested: string | undefined;
@@ -59,8 +63,10 @@ export const commandSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("save"), target: ref.nullable(), period, plan: planSchema, active: z.boolean() }),
   ref.extend({ action: z.enum(["activate", "deactivate", "archive", "restore"]) }),
   ref.extend({ action: z.literal("choose"), day: z.iso.date() }),
-  current.extend({ action: z.literal("today"), steps: planSchema.shape.steps, purpose: planSchema.shape.purpose }),
-  current.extend({ action: z.enum(["start", "shorten"]) }),
+  current.extend({
+    action: z.literal("today"), steps: planSchema.shape.steps, purpose: planSchema.shape.purpose, schedule: schedule.optional(),
+  }),
+  current.extend({ action: z.enum(["start", "shorten"]), startTime: schedule.shape.time.optional() }),
   current.extend({ action: z.enum(["done", "skip", "later"]), stepId: z.uuid() }),
 ]);
 export type RoutineCommand = z.infer<typeof commandSchema>;
@@ -69,8 +75,42 @@ export function blankStep(id: string): Step {
   return { id, title: "", minutes: null, optional: false, kind: "plain", ref: null };
 }
 
+function duration({ minutes }: Step) {
+  return minutes && Number.isInteger(minutes) && minutes > 0 && minutes <= maxStepMinutes ? minutes : 0;
+}
+
 export function stepMinutes(steps: Step[]) {
-  return steps.reduce((sum, s) => sum + (s.minutes ?? 0), 0);
+  return steps.reduce((sum, step) => sum + duration(step), 0);
+}
+
+export function clockMinutes(time: string) {
+  const [hour, minute] = time.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
+export function stepTimes(steps: Step[], start: string | Date, results: StepResult[] = []) {
+  const times = new Map<string, string>();
+  if (!start) return times;
+  const skipped = new Set(results.filter(r => r.status === "skipped").map(r => r.id));
+  const scheduled = steps.filter(s => !skipped.has(s.id));
+  if (!scheduled.some(duration)) return times;
+
+  // A template has no date. For a run, elapsed minutes can cross a clock change.
+  let cursor = typeof start === "string" ? clockMinutes(start) : 0;
+  function clock() {
+    if (start instanceof Date) return belgradeClock.format(start.getTime() + cursor * 60_000);
+    const hour = Math.floor(cursor / 60) % 24;
+    return String(hour).padStart(2, "0") + ":" + String(cursor % 60).padStart(2, "0");
+  }
+  let from = clock();
+  for (const step of scheduled) {
+    const minutes = duration(step);
+    cursor += minutes;
+    const to = minutes ? clock() : from;
+    times.set(step.id, minutes ? from + "–" + to : from);
+    from = to;
+  }
+  return times;
 }
 
 export function pendingSteps(entry: Pick<DayEntry, "results" | "plan">) {
@@ -101,14 +141,14 @@ export function routineDay(now: Date, templates: Routine[], runs: RoutineRun[]):
     const run = byRoutine.get(r.id);
     entries.push({
       day, id: r.id, period: r.period, plan: run?.plan ?? r.plan, revision: r.revision,
-      runRevision: run?.revision ?? 0, started: !!run?.startedAt, custom: run?.custom ?? false, results: run?.results ?? [],
+      runRevision: run?.revision ?? 0, startedAt: run?.startedAt ?? null, custom: run?.custom ?? false, results: run?.results ?? [],
     });
   }
   const time = (e: DayEntry) => scheduledTime(e.plan, e.period);
   entries.sort((a, b) => time(a).localeCompare(time(b)));
-  const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Belgrade", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  const clock = belgradeClock.format(now);
   const open = entries.filter(e => pendingSteps(e).length);
-  const started = open.filter(e => e.started).sort((a, b) =>
+  const started = open.filter(e => e.startedAt).sort((a, b) =>
     byRoutine.get(b.id)!.updatedAt.getTime() - byRoutine.get(a.id)!.updatedAt.getTime());
   const suggested = started[0] ?? open.filter(e => time(e) <= clock).at(-1) ?? open[0] ?? entries.at(-1);
   return {

@@ -21,6 +21,70 @@ async function openEditor(page: Page) {
   await expect(page.getByLabel("Naziv rutine")).toHaveCount(1);
 }
 
+async function setTime(page: Page, label: string, hour: string, minute: string) {
+  await page.getByRole("combobox", { name: label, exact: true }).click();
+  const picker = page.getByRole("dialog");
+  await picker.getByLabel("Sati", { exact: true }).selectOption(hour);
+  await picker.getByLabel("Minuti", { exact: true }).selectOption(minute);
+  await picker.getByRole("button", { name: "Gotovo" }).click();
+}
+
+test("step estimates follow the planned time and then today's actual start", async ({ page }) => {
+  test.setTimeout(90000);
+  const name = "Jutarnji plan " + Date.now();
+  const button = (label: string) => page.getByRole("button", { name: label, exact: true });
+  const minutes = page.getByLabel("Minuta", { exact: true });
+  const steps = page.getByLabel("Naziv koraka");
+  const card = page.getByRole("article", { name });
+  const guide = page.getByRole("region", { name: "Vodič kroz rutine" });
+  await signIn(page);
+  await openEditor(page);
+  await page.getByLabel("Naziv rutine").fill(name);
+  await page.getByLabel("Deo dana").fill(name);
+  await page.getByLabel("Odredi vreme početka").check();
+  await setTime(page, "Vreme početka", "07", "50");
+  await steps.fill("Istezanje");
+  await minutes.fill("10");
+  await button("Dodaj korak").click();
+  await steps.nth(1).fill("Voda");
+  await minutes.nth(1).fill("5");
+  const second = page.getByRole("group", { name: "Korak 2", exact: true });
+  await expect(second).toContainText("08:00–08:05");
+  await button("Pomeri korak 2 gore").click();
+  await expect(second).toContainText("07:55–08:05");
+  await minutes.first().fill("3");
+  await expect(second).toContainText("07:53–08:03");
+  await button("Sačuvaj rutinu").click();
+  await card.getByText("Koraci (2)").click();
+  await expect(card.getByRole("listitem").last()).toContainText("07:53–08:03");
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await card.getByRole("link", { name: "Otvori vodič" }).click();
+  await guide.getByText("Svi koraci").click();
+  await expect(guide.getByRole("listitem").first()).toContainText("07:50–07:53");
+  await guide.getByText("Promeni samo za danas").click();
+  await expect(page.getByRole("combobox", { name: "Vreme početka" })).toHaveText("07:50");
+  await setTime(page, "Vreme početka", "09", "10");
+  await button("Sačuvaj samo za danas").click();
+  await expect(guide.getByRole("heading")).toHaveText(name);
+  await guide.getByText("Svi koraci").click();
+  await expect(guide.getByRole("listitem").first()).toContainText("09:10–09:13");
+  await setTime(page, "Stvarni početak", "00", "00");
+  await expect(guide.getByRole("listitem").last()).toContainText("00:03–00:13");
+  await button("Pokreni rutinu").click();
+  await expect(guide.getByRole("heading")).toHaveText("Voda");
+  await page.reload();
+  await expect(guide.getByText("00:00–00:03", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(guide.getByRole("paragraph").filter({ hasText: "Istezanje" })).toContainText("00:03–00:13");
+  await button("Gotovo").click();
+  await guide.getByText("Promeni samo za danas").click();
+  await expect(page.getByRole("group", { name: "Korak 1", exact: true })).toContainText("00:03–00:13");
+  await page.goto("/routines");
+  await expect(card).toContainText("07:50");
+  await page.getByRole("link", { name: "Istorija" }).click();
+  await expect(page.locator("summary").filter({ hasText: name })).toContainText("00:00");
+});
+
 test("routine variants and today's progress survive edits, switches and reloads", async ({ page }) => {
   test.setTimeout(90000);
   const errors: string[] = [];
@@ -153,9 +217,11 @@ test("a scheduled routine can be shortened, focused and archived from a phone", 
   await card.getByRole("link", { name: "Otvori vodič" }).click();
   const guide = page.getByRole("region", { name: "Vodič kroz rutine" });
   await expect(guide.getByRole("heading")).toHaveText(name);
+  await setTime(page, "Stvarni početak", "00", "00");
   page.once("dialog", dialog => dialog.accept());
   await button("Samo obavezni · 12 min").click();
   await expect(guide.getByRole("heading")).toHaveText("Završi ponudu");
+  await expect(guide.getByText("00:00–00:12", { exact: true }).filter({ visible: true })).toBeVisible();
   await button("Pokreni Pomodoro").click();
   await expect(guide.getByRole("button", { name: /1[12]:\d\d · Pauziraj/ })).toBeVisible();
   await button("Gotovo").click();

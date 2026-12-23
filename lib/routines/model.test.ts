@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { Routine, RoutineRun } from "@/db/schema/routines";
-import { commandSchema, entryRef, normalizePeriod, pendingSteps, planSchema, routineDay, stepMinutes, type RoutinePlan } from "./model";
+import { commandSchema, entryRef, normalizePeriod, pendingSteps, planSchema, routineDay, stepMinutes, stepTimes, type RoutinePlan } from "./model";
 import { updateProgress } from "./progress";
 
 const now = new Date("2026-12-20T07:25:00Z");
@@ -39,6 +39,65 @@ describe("rutine", () => {
     expect(routineDay(late, [morning, night], []).suggested).toBe("Veče");
     expect(routineDay(late, [morning, short, night], [run]).suggested).toBe("Jutro");
   });
+  it("keeps the actual start separate from the plan on start, reload and shortening", () => {
+    const state = { ...run, startedAt: null };
+    const start = { ...target, action: "start" as const };
+    expect(updateProgress(state, start, now).startedAt).toBe(now);
+    const command = commandSchema.parse({ ...start, startTime: "07:45" });
+    if (command.action !== "start") throw new Error("Expected start");
+    const started = updateProgress(state, command, now);
+    const [entry] = routineDay(now, [short], [{ ...run, ...started }]).entries;
+    expect(entry.startedAt).toEqual(new Date("2026-12-20T06:45:00Z"));
+    expect(entry.plan.time).toBe("08:00");
+    expect(updateProgress(started, { ...target, action: "shorten" }, now).startedAt).toEqual(entry.startedAt);
+    expect(() => updateProgress(started, start, now)).toThrow();
+  });
+  it("can start with required steps only at a given local time in summer", () => {
+    const summer = new Date("2026-07-01T07:00:00Z");
+    const shortened = updateProgress({ ...run, startedAt: null },
+      { ...target, day: "2026-07-01", action: "shorten", startTime: "00:15" }, summer);
+    expect(shortened.startedAt).toEqual(new Date("2026-06-30T22:15:00Z"));
+    expect(shortened.results[0].at).toBe(summer.toISOString());
+  });
+  it("rejects invalid, future and nonexistent local start times", () => {
+    const start = { ...target, action: "start" as const };
+    const state = { ...run, startedAt: null };
+    for (const startTime of ["24:00", "03:60", "8:00", "08:00:00"]) {
+      expect(commandSchema.safeParse({ ...start, startTime }).success).toBe(false);
+    }
+    expect(() => updateProgress(state, { ...start, startTime: "08:26" }, now)).toThrow(/budućnosti/);
+    expect(() => updateProgress(state, { ...start, day: "2026-03-29", startTime: "02:10" },
+      new Date("2026-03-29T07:00:00Z"))).toThrow(/ne postoji/);
+  });
+  it("uses the latest past occurrence of a repeated Belgrade clock time", () => {
+    const start = { ...target, action: "start" as const, day: "2026-10-25", startTime: "02:30" };
+    const state = { ...run, startedAt: null };
+    expect(updateProgress(state, start, new Date("2026-10-25T01:15:00Z")).startedAt).toEqual(new Date("2026-10-25T00:30:00Z"));
+    expect(updateProgress(state, start, new Date("2026-10-25T01:45:00Z")).startedAt).toEqual(new Date("2026-10-25T01:30:00Z"));
+  });
+  it("accumulates only entered durations and wraps the planned schedule at midnight", () => {
+    const [water, breakfast, walk] = plan.steps;
+    const steps = [water, { ...breakfast, minutes: null }, walk];
+    expect([...stepTimes(steps, "23:55")]).toEqual([
+      [water.id, "23:55–00:05"], [breakfast.id, "00:05"], [walk.id, "00:05–00:15"],
+    ]);
+    expect(stepTimes(steps, "").size).toBe(0);
+    expect(stepTimes([{ ...water, minutes: null }], now).size).toBe(0);
+  });
+  it("ignores invalid durations in the live preview while editing", () => {
+    const steps = [{ ...plan.steps[0], minutes: -5 }, plan.steps[1]];
+    expect(stepMinutes(steps)).toBe(10);
+    expect([...stepTimes(steps, "07:00").values()]).toEqual(["07:00", "07:00–07:10"]);
+  });
+  it("anchors estimates to the actual start, counting done steps but excluding skipped ones", () => {
+    const [water, breakfast, walk] = plan.steps;
+    const done = updateProgress(run, { ...target, action: "done", stepId: water.id }, now);
+    const skipped = updateProgress(done, { ...target, action: "skip", stepId: breakfast.id }, now);
+    expect([...stepTimes(plan.steps, now, skipped.results)]).toEqual([
+      [water.id, "08:25–08:35"], [walk.id, "08:35–08:45"],
+    ]);
+    expect(stepTimes(plan.steps, new Date("2026-03-29T00:55:00Z")).get(water.id)).toBe("01:55–03:05");
+  });
   it("keeps existing plans and counts only specified durations, independently of optional steps", () => {
     expect(planSchema.parse(plan)).toEqual(plan);
     const untimed = planSchema.parse({
@@ -59,6 +118,18 @@ describe("rutine", () => {
     expect(changed.plan.purpose).toBe("Diši");
     expect(updateProgress(changed, { ...today, purpose: "" }, now).plan.purpose).toBe("");
     expect(state.plan.purpose).toBe("Uspori");
+  });
+  it("allows a different schedule just for today until the routine starts", () => {
+    const today = { ...target, action: "today" as const, steps: plan.steps };
+    const schedule = { time: "09:15", remind: true };
+    const state = { ...run, startedAt: null };
+    const changed = updateProgress(state, { ...today, schedule }, now);
+    expect(changed.plan).toMatchObject(schedule);
+    expect(changed.startedAt).toBeNull();
+    expect(state.plan.time).toBe("08:00");
+    expect(updateProgress(changed, today, now).plan).toMatchObject(schedule);
+    expect(commandSchema.safeParse({ ...today, schedule: { time: "", remind: true } }).success).toBe(false);
+    expect(() => updateProgress(run, { ...today, schedule }, now)).toThrow();
   });
   it("rejects ambiguous steps, missing links, invalid dates, schedules and time", () => {
     expect(normalizePeriod("  pOsLe   TRENINGA  ")).toBe("Posle treninga");

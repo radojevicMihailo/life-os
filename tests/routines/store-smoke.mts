@@ -56,7 +56,8 @@ try {
   assert.equal(selected.id, variant.id);
   assert.deepEqual((await collectRoutineReminders(database, now)).map(r => r.title), ["Kratko"]);
   await assert.rejects(apply({ action: "start", ...entryRef(first) }));
-  await apply({ action: "start", ...entryRef(selected) });
+  await apply({ action: "start", ...entryRef(selected), startTime: "07:35" });
+  assert.equal((await morning()).startedAt?.toISOString(), "2026-12-20T06:35:00.000Z");
   assert.equal((await collectRoutineReminders(database, now)).length, 0);
 
   for (const step of plan.steps.slice(0, 3)) {
@@ -77,6 +78,8 @@ try {
   assert.equal((await morning()).results.length, 0);
   await apply({ action: "choose", day: first.day, id: variant.id, revision: variant.revision });
   const resumed = await morning();
+  assert.equal(resumed.startedAt?.toISOString(), "2026-12-20T06:35:00.000Z");
+  assert.equal(resumed.plan.time, "08:00");
   assert.equal(pendingSteps(resumed)[0].title, "Samo danas");
   assert.equal(pendingSteps(resumed)[0].minutes, null);
   assert.equal(resumed.plan.purpose, "Odmor");
@@ -91,6 +94,7 @@ try {
   assert.equal((await read(tomorrow)).entries[0].plan.purpose, plan.purpose);
   assert.equal((await read(tomorrow)).entries[1].period, "Veče");
   await apply({ action: "archive", id: variant.id, revision: variant.revision + 1 });
+  assert.equal((await loadHistory(1))[0].startedAt?.toISOString(), "2026-12-20T06:35:00.000Z");
   assert.equal((await loadHistory(1))[0].plan.steps[3].title, "Samo danas");
   assert.equal((await loadHistory(1))[0].plan.purpose, "Odmor");
   assert.equal((await read()).entries.length, 1);

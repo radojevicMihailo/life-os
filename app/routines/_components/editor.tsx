@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { WEEKDAY_LABELS } from "@/lib/habits/schedule";
 import {
-  blankStep, colors, icons, normalizePeriod, periodSuggestions, entryRef, purposeMaxLength, stepMinutes,
+  blankStep, colors, icons, normalizePeriod, periodSuggestions, entryRef, purposeMaxLength, stepMinutes, stepTimes,
   type RoutineDay, type DayEntry, type Catalog, type RoutinePlan, type Step,
 } from "@/lib/routines/model";
 import { symbols, tones } from "./appearance";
@@ -36,13 +36,17 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
   const finished = plan.steps.filter(s => locked.has(s.id));
   const editable = plan.steps.filter(s => !locked.has(s.id));
   const minutes = stepMinutes(editable);
+  const start = daily?.startedAt ?? plan.time;
+  const times = stepTimes(plan.steps, start, daily?.results);
   const update = (patch: Partial<RoutinePlan>) => setPlan(p => ({ ...p, ...patch }));
   const setSteps = (steps: Step[]) => update({ steps: [...finished, ...steps] });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (daily) {
-      run({ action: "today", ...entryRef(daily), steps: plan.steps, purpose: plan.purpose }, "Izmene važe samo danas.", () => router.push(back));
+      const schedule = daily.startedAt ? undefined : { time: plan.time, remind: plan.remind };
+      run({ action: "today", ...entryRef(daily), steps: plan.steps, purpose: plan.purpose, schedule },
+        "Izmene važe samo danas.", () => router.push(back));
     } else {
       run({ action: "save", period, active, plan, target: target && { id: target.id, revision: target.revision } },
         "Rutina je sačuvana.", () => router.push(back));
@@ -100,16 +104,6 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
               className="min-h-11 min-w-11 rounded-lg border px-2 text-sm aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">{day}</button>
           )}</div>
         </fieldset>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex min-h-11 items-center gap-2">
-            <input type="checkbox" className="size-4 accent-primary" checked={timed} onChange={e => {
-              setTimed(e.target.checked);
-              update({ time: e.target.checked ? initial.time || "08:00" : "", remind: false });
-            }} />Odredi vreme početka
-          </label>
-          {timed && <Input type="time" aria-label="Vreme početka" className="w-auto" value={plan.time} onChange={e => update({ time: e.target.value, remind: !!e.target.value && plan.remind })} />}
-          {timed && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-4 accent-primary" checked={plan.remind} onChange={e => update({ remind: e.target.checked })} />Podseti me 10 min ranije</label>}
-        </div>
         <div className="rounded-xl bg-secondary px-4 py-3">
           <label className="flex min-h-10 items-center gap-2 font-medium">
             <input type="checkbox" className="size-4 accent-primary" checked={active} onChange={e => setMakeActive(e.target.checked)} />Postavi kao aktivnu
@@ -122,9 +116,21 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
           <h2 className="text-xl font-semibold">{daily ? "Preostali koraci" : "Koraci"}</h2>
           {minutes > 0 && <span className="text-muted-foreground tabular-nums">{minutes} min</span>}
         </div>
-        <p id="routine-duration-hint" className="text-sm text-muted-foreground">Trajanje je opciono. Sabiraju se samo upisani minuti.</p>
+        {!daily?.startedAt && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" className="size-4 accent-primary" checked={timed} onChange={e => {
+              setTimed(e.target.checked);
+              update({ time: e.target.checked ? initial.time || "08:00" : "", remind: false });
+            }} />Odredi vreme početka
+          </label>
+          {timed && <Input type="time" aria-label="Vreme početka" className="w-auto" value={plan.time} onChange={e => update({ time: e.target.value, remind: !!e.target.value && plan.remind })} />}
+          {plan.time && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-4 accent-primary" checked={plan.remind} onChange={e => update({ remind: e.target.checked })} />Podseti me 10 min ranije</label>}
+        </div>}
+        <p id="routine-duration-hint" className="text-sm text-muted-foreground">
+          {start ? "Za okvirnu satnicu sabiraju se samo upisani minuti." : "Trajanje je opciono. Za satnicu koraka odredi vreme početka rutine."}
+        </p>
         {finished.length > 0 && <p className="text-sm text-muted-foreground">Već zabeleženi koraci ostaju u istoriji ({finished.length}).</p>}
-        {editable.map((step, index) => <StepEditor key={step.id} step={step} index={index} count={editable.length} catalog={catalog}
+        {editable.map((step, index) => <StepEditor key={step.id} step={step} time={times.get(step.id)} index={index} count={editable.length} catalog={catalog}
           patch={change => setSteps(editable.map(s => s.id === step.id ? { ...s, ...change } : s))}
           remove={() => setSteps(editable.filter(s => s.id !== step.id))}
           move={offset => {

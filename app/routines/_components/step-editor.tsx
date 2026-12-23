@@ -3,10 +3,10 @@
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { linkLabels, type Catalog, type Step } from "@/lib/routines/model";
+import { linkLabels, maxStepMinutes, type Catalog, type Step } from "@/lib/routines/model";
 
-export function StepEditor({ step, index, count, patch, move, remove, catalog }: {
-  step: Step; index: number; count: number; catalog: Catalog;
+export function StepEditor({ step, time, index, count, patch, move, remove, catalog }: {
+  step: Step; time?: string; index: number; count: number; catalog: Catalog;
   patch: (change: Partial<Step>) => void; move: (offset: number) => void; remove: () => void;
 }) {
   const number = index + 1;
@@ -14,7 +14,10 @@ export function StepEditor({ step, index, count, patch, move, remove, catalog }:
   return <fieldset className="min-w-0 space-y-3 rounded-xl border bg-card p-3.5 sm:p-4">
     <legend className="sr-only">Korak {number}</legend>
     <div className="flex items-center justify-between gap-2">
-      <span className="text-xs font-semibold uppercase tracking-wider text-primary">Korak {number}</span>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-xs font-semibold uppercase tracking-wider text-primary">Korak {number}</span>
+        {time && <span className="text-sm font-medium tabular-nums">{time}</span>}
+      </div>
       <div className="flex">
         <Button type="button" size="icon-lg" variant="ghost" aria-label={`Pomeri korak ${number} gore`} disabled={!index} onClick={() => move(-1)}><ArrowUp /></Button>
         <Button type="button" size="icon-lg" variant="ghost" aria-label={`Pomeri korak ${number} dole`} disabled={number === count} onClick={() => move(1)}><ArrowDown /></Button>
@@ -26,7 +29,7 @@ export function StepEditor({ step, index, count, patch, move, remove, catalog }:
         <Input required placeholder="Npr. Istezanje" maxLength={200} value={step.title} onChange={e => patch({ title: e.target.value })} />
       </label>
       <label className="space-y-1">Minuta
-        <Input type="number" inputMode="numeric" min={1} max={1440} placeholder="—" aria-describedby="routine-duration-hint" value={step.minutes ?? ""}
+        <Input type="number" inputMode="numeric" min={1} max={maxStepMinutes} placeholder="—" aria-describedby="routine-duration-hint" value={step.minutes ?? ""}
           onChange={e => patch({ minutes: e.target.value === "" ? null : e.target.valueAsNumber })} />
       </label>
     </div>

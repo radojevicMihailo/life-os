@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, use, useEffect, useState } from "react";
+import { Suspense, use, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, CalendarClock, Check, ChevronDown, CircleCheck, Clock3, Dumbbell, ListOrdered, Pencil, Play, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { belgradeDayBounds, belgradeDayKey } from "@/lib/day";
-import { entryRef, pendingSteps, stepMinutes, type DayEntry, type RoutineDay } from "@/lib/routines/model";
+import { Input } from "@/components/ui/input";
+import { belgradeClock, belgradeDayBounds, belgradeDayKey } from "@/lib/day";
+import { entryRef, pendingSteps, stepMinutes, stepTimes, type DayEntry, type RoutineDay } from "@/lib/routines/model";
 import { usePomodoro } from "@/lib/pomodoro/context";
 import { RoutinePurpose, RoutineSymbol, tones } from "./appearance";
 import { useRoutineAction } from "./use-routine-action";
@@ -35,8 +36,8 @@ function TimeAvailable({ appointment, minutes, requiredMinutes }: {
   </p>;
 }
 
-function RoutineSteps({ entry }: { entry: DayEntry }) {
-  return <details className="group min-w-0">
+function RoutineSteps({ entry, times }: { entry: DayEntry; times: Map<string, string> }) {
+  return <details className="group min-w-0 open:w-full">
     <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-medium hover:text-primary [&::-webkit-details-marker]:hidden">
       <ListOrdered className="size-4" /> Svi koraci <ChevronDown className="size-3.5 group-open:rotate-180" />
     </summary>
@@ -45,7 +46,10 @@ function RoutineSteps({ entry }: { entry: DayEntry }) {
       const status = result ? (result.status === "done" ? "Urađeno" : "Preskočeno") : null;
       return <li key={s.id} className="flex items-baseline gap-2 py-2">
         <span className="w-5 shrink-0 text-muted-foreground">{i+1}.</span>
-        <span className="min-w-0 flex-1 break-words">{s.title}{s.optional && <span className="text-xs text-muted-foreground"> · opciono</span>}</span>
+        <span className="min-w-0 flex-1 break-words">
+          {times.has(s.id) && <span className="mr-2 block font-medium tabular-nums text-primary sm:inline-block sm:min-w-24">{times.get(s.id)}</span>}
+          {s.title}{s.optional && <span className="text-xs text-muted-foreground"> · opciono</span>}
+        </span>
         {(status || s.minutes !== null) && <span className="shrink-0 text-muted-foreground">{status ?? `${s.minutes} min`}</span>}
       </li>;
     })}</ol>
@@ -56,7 +60,11 @@ function CurrentRoutine({ entry, today, appointment, select }: {
   entry: DayEntry; today: RoutineDay; appointment: Appointment; select: (id: string) => void;
 }) {
   const { error, pending, run } = useRoutineAction();
-  const { plan, started, results, period } = entry;
+  const { plan, startedAt, results, period } = entry;
+  const started = !!startedAt;
+  const startId = useId();
+  const [startTime, setStartTime] = useState("");
+  const times = stepTimes(plan.steps, startedAt ?? (startTime || plan.time), results);
   const steps = pendingSteps(entry);
   const [step, next] = steps;
   const done = results.filter(r => r.status === "done").length;
@@ -85,7 +93,9 @@ function CurrentRoutine({ entry, today, appointment, select }: {
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <RoutineSymbol plan={plan} />
         <div className="min-w-0 break-words">
-          <p className="text-sm font-semibold" style={{ color }}>{period}{entry.custom && " · Samo danas"}{plan.time && " · " + plan.time}</p>
+          <p className="text-sm font-semibold" style={{ color }}>{period}{entry.custom && " · Samo danas"}
+            {startedAt ? " · Početak " + belgradeClock.format(startedAt) : plan.time && " · Plan " + plan.time}
+          </p>
           {started && <p className="text-sm text-muted-foreground">{plan.title}</p>}
         </div>
       </div>
@@ -97,10 +107,14 @@ function CurrentRoutine({ entry, today, appointment, select }: {
       </h2>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {!step ? <span>Urađeno {done} od {plan.steps.length} · Preskočeno {results.length - done}</span> : working ? <>
-          {step.minutes !== null && <span className="inline-flex items-center gap-1"><Clock3 className="size-4" />{step.minutes} min</span>}
+          {times.has(step.id) && <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-foreground"><Clock3 className="size-4" />{times.get(step.id)}</span>}
+          {step.minutes !== null && <span>{step.minutes} min</span>}
           {step.optional && <span>Opciono</span>}
           <span>Korak {plan.steps.indexOf(step) + 1} od {plan.steps.length}{minutes > 0 && ` · Još ${minutes} min`}</span>
-        </> : <span className="break-words">{minutes > 0 && `${minutes} min · `}Prvo na redu je {step.title}</span>}
+        </> : <>
+          <span className="break-words">{minutes > 0 && `${minutes} min · `}Prvo na redu je {step.title}</span>
+          {times.has(step.id) && <span className="inline-flex items-center gap-1.5 tabular-nums"><Clock3 className="size-4" />{times.get(step.id)}</span>}
+        </>}
       </div>
       {started && <div className="h-1 overflow-hidden rounded-full bg-foreground/10" aria-hidden>
         <div className="h-full rounded-full transition-all" style={{ backgroundColor: color, width: progress + "%" }} />
@@ -121,9 +135,15 @@ function CurrentRoutine({ entry, today, appointment, select }: {
           <Timer />{timer.remainingLabel} · {timer.state.status === "running" ? "Pauziraj" : "Nastavi"}
         </Button> : <Link className="text-sm underline" href="/pomodoro">Otvori trenutni Pomodoro</Link>}
     </div>}
+    {!started && step && <div className="flex flex-wrap items-center gap-3 text-sm">
+      <label htmlFor={startId} className="font-medium">Stvarni početak</label>
+      <div className="w-28">
+        <Input id={startId} type="time" placeholder="Sada" disabled={pending} value={startTime} onChange={e => setStartTime(e.target.value)} />
+      </div>
+    </div>}
     <div className="flex flex-wrap items-center gap-2">
       {!step ? other && <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal break-words" onClick={() => select(other.id)}>Sledi · {other.period} <ArrowRight /></Button>
-        : !started ? <Button size="lg" disabled={pending} onClick={() => run({ action: "start", ...current }, undefined, () => select(entry.id))}><Play />Pokreni rutinu</Button>
+        : !started ? <Button size="lg" disabled={pending} onClick={() => run({ action: "start", ...current, startTime }, undefined, () => select(entry.id))}><Play />Pokreni rutinu</Button>
         : <>
           <Button size="lg" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={pending} onClick={() => record("done")}>
             <Check />{step.kind === "meal" ? "Gotovo i upiši obrok" : step.kind === "habit" ? "Gotovo i upiši naviku" : step.kind === "task" ? "Završi zadatak" : "Gotovo"}
@@ -133,7 +153,7 @@ function CurrentRoutine({ entry, today, appointment, select }: {
         </>}
       {short && <Button variant="outline" className="min-h-11" disabled={pending} onClick={() => {
         if (window.confirm("Preskočiti sve preostale opcione korake samo danas?")) {
-          run({ action: "shorten", ...current }, "Ostaju samo obavezni koraci.", () => {
+          run({ action: "shorten", ...current, startTime: started ? undefined : startTime }, "Ostaju samo obavezni koraci.", () => {
             if (step.optional && focusing) timer.reset();
             select(entry.id);
           });
@@ -141,7 +161,9 @@ function CurrentRoutine({ entry, today, appointment, select }: {
       }}>Samo obavezni{essential > 0 && ` · ${essential} min`}</Button>}
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    {working && next && <p className="break-words text-sm"><span className="mr-2 text-muted-foreground">Sledi</span> {next.title}{next.minutes !== null && ` · ${next.minutes} min`}</p>}
+    {working && next && <p className="break-words text-sm"><span className="mr-2 text-muted-foreground">Sledi</span> {next.title}
+      {times.has(next.id) && <span className="tabular-nums"> · {times.get(next.id)}</span>}{next.minutes !== null && ` · ${next.minutes} min`}
+    </p>}
     {choices.length > 1 && <label className="flex min-w-0 flex-wrap items-center gap-2 border-t border-border/60 pt-3 text-sm">
         <span className="text-muted-foreground">Izaberi rutinu samo za danas</span>
         <select className="block w-full min-w-0 sm:max-w-[20rem]" disabled={pending} value={entry.id}
@@ -153,7 +175,7 @@ function CurrentRoutine({ entry, today, appointment, select }: {
         </select>
       </label>}
     <div className="flex flex-wrap items-start justify-between gap-x-4 border-t border-border/60 pt-1">
-      <RoutineSteps entry={entry} />
+      <RoutineSteps entry={entry} times={times} />
       <Link href={`/routines/edit?id=${entry.id}&mode=today`} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-primary">
         <Pencil className="size-3.5" />Promeni samo za danas
       </Link>

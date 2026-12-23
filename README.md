@@ -118,13 +118,17 @@ Za ponovljivo lokalno merenje pokreni `scripts/measure-pages.mjs` uz `LIFE_OS_ME
 
 ## Rutine
 
-Pokreni `pnpm db:migrate` za migraciju `0021_routines.sql`. U **Rutine → Nova rutina** izaberi ili upiši deo dana, dodaj korake i odredi dane u nedelji. Vreme početka je opciono. Rutinu pokrećeš ručno na ekranu **Danas**. Iz menija sa tri tačke možeš da dupliraš rutinu, urediš je ili je premestiš u arhivu.
+Pokreni `pnpm db:migrate` za migraciju `0021_routines.sql`. U **Rutine → Nova rutina** izaberi ili upiši deo dana, dodaj korake i odredi dane u nedelji. **Dodaj varijantu** otvara praznu rutinu za isti deo dana. Da bi krenuo od postojećih koraka, izaberi **⋯ → Dupliraj rutinu**.
+
+U odeljku **Koraci** uključi **Odredi vreme početka** i upiši trajanja da vidiš okvirnu satnicu. Ako rutina počinje u 07:30, a prvi korak traje 10 minuta, drugi počinje oko 07:40. Promena redosleda ili trajanja odmah menja satnicu.
+
+Na ekranu **Danas** pre pokretanja ostavi **Stvarni početak** na **Sada** ili izaberi kada si danas krenuo po beogradskom vremenu. Vodič računa satnicu od tog trenutka i izostavlja preskočene korake. To važi i za **Samo obavezni**. Stvarni početak ostaje u istoriji, a plan za naredne dane se ne menja.
 
 U polje **Svrha rutine** možeš da upišeš cilj ili svoja razmišljanja. Vodič ih prikazuje pre početka, a tokom rutine možeš ponovo da ih otvoriš. Polje **Minuta** slobodno ostavi prazno za korake poput odlaganja telefona. Vodič sabira samo upisana trajanja. Korak bez trajanja može biti obavezan ili opcioni.
 
 - **Postavi kao aktivnu** bira podrazumevanu rutinu za taj deo dana. Ostale varijante ostaju sačuvane. Ako se aktivna rutina ne izvodi tog dana, drugu možeš izabrati ručno.
 - **Izmeni rutinu** menja sačuvanu svrhu, korake i raspored. Vodič za započetu ili posebno izabranu rutinu koristi svoju kopiju do kraja dana.
-- **Samo danas** bira drugu varijantu. **Promeni samo za danas** uređuje svrhu i preostale korake. Svaka varijanta pamti sopstveni napredak. Dnevni izbor ističe u ponoć po vremenu u Beogradu.
+- **Samo danas** bira drugu varijantu. **Promeni samo za danas** uređuje svrhu i preostale korake, a pre pokretanja i planirani početak i podsetnik. Svaka varijanta pamti sopstveni napredak. Dnevni izbor ističe u ponoć po vremenu u Beogradu.
 
 **Samo obavezni** preskače preostale opcione korake. **Pomeri na kraj** ostavlja korak za kasnije u istoj rutini. U istoriji su urađeni, preskočeni i nezavršeni koraci odvojeni.
 

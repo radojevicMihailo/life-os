@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Archive, Check, ChevronDown, Copy, Ellipsis, ListOrdered, Pencil, Plus, Power, Undo2 } from "lucide-react";
 import type { Routine } from "@/db/schema/routines";
 import { WEEKDAY_LABELS } from "@/lib/habits/schedule";
-import { pendingSteps, scheduledTime, stepMinutes, type RoutineDay } from "@/lib/routines/model";
+import { pendingSteps, scheduledTime, stepMinutes, stepTimes, type RoutineDay } from "@/lib/routines/model";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { RoutinePurpose, RoutineSymbol } from "./appearance";
@@ -26,6 +26,7 @@ function LibraryItem({ item, today }: { item: Routine; today: RoutineDay }) {
   const edit = "/routines/edit?id=" + id;
   const finished = current && pendingSteps(entry).length === 0;
   const minutes = stepMinutes(plan.steps);
+  const times = stepTimes(plan.steps, plan.time);
   return <article aria-label={plan.title} className="min-w-0 space-y-3 py-4" aria-busy={pending}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 flex-[1_1_18rem] items-start gap-3">
@@ -43,7 +44,8 @@ function LibraryItem({ item, today }: { item: Routine; today: RoutineDay }) {
               Koraci ({plan.steps.length}) <ChevronDown className="size-3.5 group-open:rotate-180" />
             </summary>
             <ol className="ml-4 list-decimal space-y-1 py-1">{plan.steps.map(s => <li key={s.id} className="break-words">
-              {s.title}<span className="text-muted-foreground">{s.minutes !== null && ` · ${s.minutes} min`}{s.optional && " · opciono"}</span>
+              {times.has(s.id) && <span className="mr-2 inline-block font-medium tabular-nums text-primary sm:min-w-24">{times.get(s.id)}</span>}
+              {s.title}<span className="text-muted-foreground">{s.minutes !== null && <span className="whitespace-nowrap"> · {s.minutes} min</span>}{s.optional && " · opciono"}</span>
             </li>)}</ol>
           </details>
         </div>
@@ -52,7 +54,7 @@ function LibraryItem({ item, today }: { item: Routine; today: RoutineDay }) {
         {!active && <Button disabled={pending} size="sm" variant="outline" className="min-h-11" onClick={() =>
           run({ action: "activate", ...target }, entry?.runRevision ? "Aktivirana. Današnji izbor ostaje dok ga ne promeniš." : "Rutina je aktivna.")}>Postavi kao aktivnu</Button>}
         {current ? <Button asChild variant={active ? "default" : "ghost"} size="sm" className="min-h-11">
-          <Link href={"/?routine=" + id}>{finished ? "Pregled dana" : entry.started ? "Nastavi" : "Otvori vodič"}</Link>
+          <Link href={"/?routine=" + id}>{finished ? "Pregled dana" : entry.startedAt ? "Nastavi" : "Otvori vodič"}</Link>
         </Button> : <Button size="sm" variant="ghost" className="min-h-11" disabled={pending} onClick={() =>
           run({ action: "choose", ...target, day: today.day }, "Izabrana je samo za danas.")}>Samo danas</Button>}
         <DropdownMenu>
@@ -93,7 +95,7 @@ export function RoutineLibrary({ templates, today }: { templates: Routine[]; tod
       const entries = items.filter(r => r.period === period).sort((a,b) => Number(b.active) - Number(a.active));
       return <section aria-label={period} key={period}>
         <div className="flex items-center justify-between gap-2 border-b">
-          <h2 className="break-words font-serif text-2xl font-semibold dark:font-sans dark:text-xl">{period}</h2>
+          <h2 className="min-w-0 break-words font-serif text-2xl font-semibold dark:font-sans dark:text-xl">{period}</h2>
           <Button asChild variant="ghost" className="min-h-11 text-primary" size="sm"><Link href={"/routines/edit?period=" + encodeURIComponent(period)}><Plus />Dodaj varijantu</Link></Button>
         </div>
         <div className="divide-y divide-border/60">{entries.map(item => <LibraryItem key={item.id} item={item} today={today} />)}</div>
