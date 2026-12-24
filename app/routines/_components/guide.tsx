@@ -105,12 +105,11 @@ function CurrentRoutine({ entry, today, appointment, select }: {
     run({ ...current, action: "restart" }, "Rutina je spremna za novi početak.", () => {
       if (timer.state.routineFocus?.key.startsWith(entry.day + "/" + entry.id + "/")) timer.reset();
       setStartTime("");
-      select(entry.id);
     });
   }
 
   function undo(stepId: string) {
-    run({ ...current, action: "undo", stepId }, "Korak je vraćen među nezavršene.", () => select(entry.id));
+    run({ ...current, action: "undo", stepId }, "Korak je vraćen među nezavršene.");
   }
 
   return <div className="space-y-4" aria-busy={pending}>
@@ -171,7 +170,7 @@ function CurrentRoutine({ entry, today, appointment, select }: {
     </p>}
     <div className="flex flex-wrap items-center gap-2">
       {!step ? other && <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal break-words" onClick={() => select(other.id)}>Sledi · {other.period} <ArrowRight /></Button>
-        : !started ? <Button size="lg" disabled={pending} onClick={() => run({ action: "start", ...current, startTime }, undefined, () => select(entry.id))}><Play />Pokreni rutinu</Button>
+        : !started ? <Button size="lg" disabled={pending} onClick={() => run({ action: "start", ...current, startTime })}><Play />Pokreni rutinu</Button>
         : <>
           <Button size="lg" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={pending} onClick={() => record("done")}>
             <Check />{recorded ? "Gotovo" : completionLabels[step.kind] ?? "Gotovo"}
@@ -183,7 +182,6 @@ function CurrentRoutine({ entry, today, appointment, select }: {
         if (window.confirm("Preskočiti sve preostale opcione korake samo danas?")) {
           run({ action: "shorten", ...current, startTime: started ? undefined : startTime }, "Ostaju samo obavezni koraci.", () => {
             if (step.optional && focusing) timer.reset();
-            select(entry.id);
           });
         }
       }}>Samo obavezni{essential > 0 && ` · ${essential} min`}</Button>}
@@ -197,7 +195,7 @@ function CurrentRoutine({ entry, today, appointment, select }: {
         <select className="block w-full min-w-0 sm:max-w-[20rem]" disabled={pending} value={entry.id}
           onChange={event => {
             const choice = choices.find(c => c.id === event.target.value);
-            if (choice) run({ action: "choose", day: today.day, id: choice.id, revision: choice.revision }, "Izbor važi samo za danas.", () => select(choice.id));
+            if (choice) run({ action: "choose", day: today.day, id: choice.id, revision: choice.revision }, "Izbor važi samo za danas.");
           }}>
           {choices.map(c => <option key={c.id} value={c.id}>{c.title}{c.active ? " · aktivna" : ""}</option>)}
         </select>
@@ -215,18 +213,36 @@ function CurrentRoutine({ entry, today, appointment, select }: {
   </div>;
 }
 
+function RoutineSummary({ entries, suggested }: { entries: DayEntry[]; suggested: DayEntry }) {
+  const { plan, results, startedAt } = suggested;
+  if (results.length === plan.steps.length) return "Završeno za danas";
+  if (!startedAt && entries.length === 2) {
+    return entries.map((e, i) => <span key={e.id} className="flex min-w-0 items-center gap-1">
+      {i > 0 && <span aria-hidden>·</span>}
+      <span className="truncate">{e.period}</span>
+      {e.startedAt ? <CircleCheck aria-label="Završeno" className="size-3.5 shrink-0" /> : e.plan.time}
+    </span>);
+  }
+  const detail = startedAt ? `${results.length}/${plan.steps.length}` : plan.time;
+  return <>
+    <span className="truncate">{plan.title}</span>
+    {detail && <span className="shrink-0">{detail}</span>}
+  </>;
+}
+
 export function RoutineGuide({ today, appointment }: { today: RoutineDay; appointment: Appointment }) {
   const router = useRouter();
   const params = useSearchParams();
-  const [pinned, setPinned] = useState<string>();
+  const guideId = useId();
   const requested = today.choices.find(c => c.id === params.get("routine"))?.period;
-  function select(id: string) {
-    setPinned(undefined);
+  const selected = today.entries.find(e => e.period === requested);
+  const suggested = today.entries.find(e => e.period === today.suggested) ?? today.entries[0];
+  function select(id?: string) {
     const url = new URL(window.location.href);
-    url.searchParams.set("routine", id);
+    if (id) url.searchParams.set("routine", id);
+    else url.searchParams.delete("routine");
     window.history.replaceState(null, "", url);
   }
-  const entry = today.entries.find(e => e.period === (pinned ?? requested)) ?? today.entries.find(e => e.period === today.suggested) ?? today.entries[0];
 
   useEffect(() => {
     const check = () => { if (belgradeDayKey(new Date()) !== today.day) router.refresh(); };
@@ -235,7 +251,26 @@ export function RoutineGuide({ today, appointment }: { today: RoutineDay; appoin
     return () => { clearTimeout(timeout); window.removeEventListener("focus", check); };
   }, [today.day, router]);
 
-  return <section aria-label="Vodič kroz rutine" className="mb-7 min-w-0 rounded-2xl border border-border/80 bg-secondary/55 px-4 pt-3 pb-1 sm:px-6 sm:pt-4 dark:bg-card">
+  return <>
+    <button type="button" aria-controls={guideId} aria-expanded={!!selected} onClick={() => select(selected ? undefined : suggested.id)}
+      className="group flex min-h-11 w-full items-center gap-2 border-b border-border/70 text-left text-sm text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
+      <ListOrdered aria-hidden className="size-4 shrink-0" />
+      <span className="font-medium">Rutine</span>
+      <span className="ml-auto flex min-w-0 items-center gap-1.5 text-xs tabular-nums sm:text-sm">
+        {selected ? "Sakrij vodič" : <RoutineSummary entries={today.entries} suggested={suggested} />}
+      </span>
+      <ChevronDown aria-hidden className="size-4 shrink-0 group-aria-expanded:rotate-180" />
+    </button>
+    <div id={guideId} hidden={!selected}>
+      {selected && <ExpandedGuide today={today} entry={selected} appointment={appointment} select={select} />}
+    </div>
+  </>;
+}
+
+function ExpandedGuide({ today, entry, appointment, select }: {
+  today: RoutineDay; entry: DayEntry; appointment: Appointment; select: (id: string) => void;
+}) {
+  return <section aria-label="Vodič kroz rutine" className="mt-3 min-w-0 rounded-2xl border border-border/80 bg-secondary/55 px-4 pt-3 pb-1 sm:px-6 sm:pt-4 dark:bg-card">
     {today.entries.length > 1 && <>
       <select aria-label="Deo dana" value={entry.id} className="mb-4 block w-full min-w-0 sm:hidden" onChange={e => select(e.target.value)}>
         {today.entries.map(e => <option key={e.id} value={e.id}>{e.period}{!pendingSteps(e).length && " · završeno"}</option>)}
@@ -249,7 +284,6 @@ export function RoutineGuide({ today, appointment }: { today: RoutineDay; appoin
       )}
       </div>
     </>}
-    <CurrentRoutine key={entry.id} entry={entry} today={today} appointment={appointment}
-      select={id => setPinned(today.choices.find(c => c.id === id)?.period)} />
+    <CurrentRoutine key={entry.id} entry={entry} today={today} appointment={appointment} select={select} />
   </section>;
 }

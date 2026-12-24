@@ -16,17 +16,17 @@ export default function Home() {
 
   return (
     <div className="today-dashboard pb-8">
-      <header className="mb-5 grid items-center gap-x-3 gap-y-1 border-b border-border pb-5 sm:mb-7 sm:grid-cols-[minmax(0,1fr)_auto] sm:pb-6">
+      <header className="grid items-center gap-x-3 gap-y-1 border-b border-border pb-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:pb-6">
         <h1 className="font-serif text-5xl font-semibold tracking-tight sm:text-6xl dark:font-sans dark:text-4xl dark:sm:text-5xl">Danas</h1>
         <time dateTime={belgradeDayKey(now)} className="font-serif text-lg text-primary italic first-letter:uppercase sm:text-2xl dark:font-sans dark:text-sm dark:text-muted-foreground dark:not-italic">
           {todayLabel}
         </time>
       </header>
 
-      <Suspense fallback={<DashboardPanelLoading title="Rutine" />}>
+      <Suspense fallback={<div aria-hidden className="min-h-11" />}>
         <RoutinePanel now={now} />
       </Suspense>
-      <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-5 grid items-start gap-4 sm:mt-7 lg:grid-cols-2 xl:grid-cols-3">
         <Suspense fallback={<DashboardPanelLoading title="Prioritetni zadaci" />}>
           <TasksPanel now={now} />
         </Suspense>
