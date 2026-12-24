@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Archive, Check, ChevronDown, Copy, Ellipsis, ListOrdered, Pencil, Plus, Power, Undo2 } from "lucide-react";
 import type { Routine } from "@/db/schema/routines";
+import { routineGuideHref } from "@/lib/routines/links";
 import { WEEKDAY_LABELS } from "@/lib/habits/schedule";
 import { pendingSteps, scheduledTime, stepMinutes, stepTimes, type RoutineDay } from "@/lib/routines/model";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,7 @@ function LibraryItem({ item, today }: { item: Routine; today: RoutineDay }) {
         {!active && <Button disabled={pending} size="sm" variant="outline" className="min-h-11" onClick={() =>
           run({ action: "activate", ...target }, entry?.runRevision ? "Aktivirana. Današnji izbor ostaje dok ga ne promeniš." : "Rutina je aktivna.")}>Postavi kao aktivnu</Button>}
         {current ? <Button asChild variant={active ? "default" : "ghost"} size="sm" className="min-h-11">
-          <Link href={"/?routine=" + id}>{finished ? "Pregled dana" : entry.startedAt ? "Nastavi" : "Otvori vodič"}</Link>
+          <Link href={routineGuideHref(id)}>{finished ? "Pregled dana" : entry.startedAt ? "Nastavi" : "Otvori vodič"}</Link>
         </Button> : <Button size="sm" variant="ghost" className="min-h-11" disabled={pending} onClick={() =>
           run({ action: "choose", ...target, day: today.day }, "Izabrana je samo za danas.")}>Samo danas</Button>}
         <DropdownMenu>

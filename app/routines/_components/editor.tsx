@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { belgradeClock } from "@/lib/day";
+import { routineGuideHref } from "@/lib/routines/links";
 import { WEEKDAY_LABELS } from "@/lib/habits/schedule";
 import {
   blankStep, colors, icons, normalizePeriod, periodSuggestions, entryRef, purposeMaxLength, resultsAfterEdit, stepMinutes, stepTimes,
@@ -31,7 +32,7 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
   const [timed, setTimed] = useState(!!initial.time);
   const { pending, error, run } = useRoutineAction();
   const router = useRouter();
-  const back = daily ? "/?routine=" + daily.id : "/routines";
+  const back = daily ? routineGuideHref(daily.id) : "/routines";
   const heading = daily ? "Promeni samo za danas" : copy ? "Dupliraj rutinu" : target ? "Izmeni rutinu" : "Nova rutina";
   const originalStart = daily?.startedAt ? belgradeClock.format(daily.startedAt) : "";
   const [startTime, setStartTime] = useState(originalStart);

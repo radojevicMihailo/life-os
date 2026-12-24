@@ -49,7 +49,9 @@ try {
   assert.equal(first.plan.steps[0].minutes, null);
   assert.equal(first.plan.purpose, plan.purpose);
   assert.equal((await read()).entries.length, 2);
-  assert.deepEqual((await collectRoutineReminders(database, now)).map(r => r.title), ["Standardno"]);
+  const reminders = await collectRoutineReminders(database, now);
+  assert.deepEqual(reminders.map(r => r.title), ["Standardno"]);
+  assert.equal(reminders[0].url, "/routines/guide?routine=" + first.id);
   const variant = (await read()).choices.find(c => c.title === "Kratko")!;
   await apply({ action: "choose", day: first.day, id: variant.id, revision: variant.revision });
   const selected = await morning();

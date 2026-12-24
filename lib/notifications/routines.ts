@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { routineGuideHref } from "../routines/links";
 import type { Reminder } from "./types";
 
 // Only a time chosen in the editor can produce a reminder. Include tomorrow
@@ -28,6 +29,6 @@ export async function collectRoutineReminders(database: Pick<Pool, "query">, now
     SELECT * FROM timed WHERE starts_at > $1 AND starts_at <= $2
   `, [now, horizon]);
   return rows.map(row => ({
-    key: "routine:" + row.id, type: "routine", startsAt: row.starts_at, title: row.title, url: "/?routine=" + row.id,
+    key: "routine:" + row.id, type: "routine", startsAt: row.starts_at, title: row.title, url: routineGuideHref(row.id),
   }));
 }

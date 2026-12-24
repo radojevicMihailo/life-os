@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { belgradeDayKey } from "@/lib/day";
+import { routineGuideHref } from "@/lib/routines/links";
 import { historyPageSize, loadHistory } from "@/lib/routines/store";
 import { RoutinePurpose, RoutineSymbol } from "../_components/appearance";
 
@@ -34,7 +35,7 @@ export default async function RoutineHistory({ searchParams }: { searchParams: P
           </li>;
         })}</ol>
         {r.day === today && r.selected && <div className="mt-1 flex flex-wrap gap-x-4 font-medium text-primary">
-          <Link href={`/?routine=${r.routineId}`} className="inline-flex min-h-11 items-center hover:underline">Otvori vodič</Link>
+          <Link href={routineGuideHref(r.routineId)} className="inline-flex min-h-11 items-center hover:underline">Otvori vodič</Link>
           <Link href={`/routines/edit?id=${r.routineId}&mode=today`} className="inline-flex min-h-11 items-center hover:underline">Promeni samo za danas</Link>
         </div>}
       </details>;

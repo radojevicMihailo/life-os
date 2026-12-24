@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CircleCheck } from "lucide-react";
 import { FinancePrivacyToggle } from "@/modules/finance/ui/components/finance-privacy";
 import { GoalProgress } from "@/modules/finance/ui/components/goal-progress";
 import { HabitTodayRow } from "@/app/habits/_components/HabitTodayRow";
 import { belgradeDayKey } from "@/lib/day";
+import { routineGuideHref } from "@/lib/routines/links";
+import { loadRoutines } from "@/lib/routines/store";
 import { taskPriorityLabel } from "@/lib/task-priorities";
 import { loadDashboardCalendar, loadDashboardGoals, loadDashboardHabits, loadDashboardTasks } from "../_lib/dashboard";
 import { nextPlanItem } from "../_lib/dashboard-model";
@@ -44,6 +46,41 @@ export function DashboardPanelLoading({ title }: { title: string }) {
     <section aria-label={title} aria-busy="true" className={panelClass}>
       <h2 className={panelTitleClass}>{title}</h2>
       <p role="status" className="mt-4 text-sm text-muted-foreground motion-safe:animate-pulse">Učitavanje…</p>
+    </section>
+  );
+}
+
+export async function RoutinesPanel({ now }: { now: Date }) {
+  const data = await loadRoutines(now).catch(() => null);
+  return (
+    <section className={panelClass} aria-label="Rutine">
+      <PanelHeading title="Rutine" href="/routines" />
+      {!data ? <PanelError href="/routines" /> : !data.today.entries.length ? (
+        <EmptyPanel href="/routines" action={data.today.choices.length ? "Izaberi rutinu za danas" : "Napravi prvu rutinu"}>Nema rutina za danas.</EmptyPanel>
+      ) : (
+        <ul className={panelListClass}>
+          {data.today.entries.map(({ id, period, plan, startedAt, results }) => {
+            const time = startedAt ? timeFormat.format(startedAt) : plan.time;
+            const finished = results.length === plan.steps.length;
+            return (
+              <li key={id}>
+                <Link href={routineGuideHref(id)} className="flex min-h-11 items-center justify-between gap-3 rounded-lg px-1 py-2 text-sm hover:bg-accent/50 dark:bg-secondary dark:px-3">
+                  <span className="min-w-0 break-words">
+                    <span className="block font-medium">{plan.title}</span>
+                    <span className="text-xs text-muted-foreground">{period}
+                      {time && <> · <time className="tabular-nums" dateTime={time}>{time}</time></>}
+                    </span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground">
+                    {finished ? <><CircleCheck aria-hidden className="size-4 text-chart-2" />Završeno</>
+                      : startedAt ? `U toku · ${results.length}/${plan.steps.length}` : "Planirano"}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

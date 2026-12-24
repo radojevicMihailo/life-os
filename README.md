@@ -107,7 +107,7 @@ Ovu promenljivu ne usmeravati na aplikacionu bazu.
 
 ## Svakodnevni rad
 
-- **Danas** prikazuje tri prioritetna zadatka, sledeći događaj, današnje navike i finansijske ciljeve. Paneli se učitavaju nezavisno. Zadatke i navike možeš menjati direktno iz pregleda.
+- **Danas** prikazuje tri prioritetna zadatka, današnji plan, rutine, navike i finansijske ciljeve. Paneli se učitavaju nezavisno. Zadatke i navike možeš menjati direktno iz pregleda.
 - **⌘K / Ctrl+K** otvara pretragu ekrana, zadataka, projekata i kompletnog sadržaja beležaka. `?` prikazuje pomoć za tastaturu.
 - Zadaci i beleške pretražuju se na serveru i prikazuju u ograničenim stranicama; filteri ostaju sačuvani u URL-u.
 - Beleške i tekst proizvoda automatski se čuvaju. Ako upis ne uspe, dostupan je ponovni pokušaj. Nesačuvani nacrti na istom uređaju nude izričitu obnovu ili odbacivanje. Oporavak posle zatvaranja zahteva dostupno lokalno skladište browsera. Nepotvrđeno dodavanje proizvoda ponavlja se ručno, jer je moguće da je prvi zahtev ipak stigao do servera.
@@ -122,7 +122,7 @@ Pokreni `pnpm db:migrate` za migraciju `0021_routines.sql`. U **Rutine → Nova 
 
 U odeljku **Koraci** uključi **Odredi vreme početka** i upiši trajanja da vidiš okvirnu satnicu. Ako rutina počinje u 07:30, a prvi korak traje 10 minuta, drugi počinje oko 07:40. Promena redosleda ili trajanja odmah menja satnicu.
 
-Na ekranu **Danas** red **Rutine** prikazuje plan ili napredak. Pritiskom na red otvaraš ili sklapaš vodič. Sklapanje čuva napredak. Linkovi iz **Rutina**, istorije i podsetnika otvaraju vodič direktno.
+Na ekranu **Danas** odeljak **Rutine** prikazuje naziv, deo dana, vreme i status svake današnje rutine. Izaberi rutinu da otvoriš njen vodič u **Rutinama**. Strelica pored naslova vodi na spisak svih rutina. Linkovi iz istorije i podsetnika otvaraju vodič direktno.
 
 Pre pokretanja ostavi **Stvarni početak** na **Sada** ili izaberi kada si danas krenuo po beogradskom vremenu. Vodič računa satnicu od tog trenutka i izostavlja preskočene korake. To važi i za **Samo obavezni**. Stvarni početak ostaje u istoriji, a plan za naredne dane se ne menja.
 
@@ -133,7 +133,7 @@ U polje **Svrha rutine** možeš da upišeš cilj ili svoja razmišljanja. Vodi�
 - **Samo danas** bira drugu varijantu. Svaka varijanta pamti sopstveni napredak. Dnevni izbor ističe u ponoć po vremenu u Beogradu.
 - Iz **Istorije rutina** možeš da otvoriš vodič ili uređivanje za danas izabranu varijantu.
 - **Promeni samo za danas** menja naziv, svrhu i sve korake, čak i kad završiš rutinu. Pre pokretanja možeš da podesiš planirani početak i podsetnik, a kasnije da ispraviš stvarni početak. Promena vrste ili veze koraka vraća ga među nezavršene.
-- U vodiču na ekranu **Danas** otvori **Svi koraci** i izaberi **Vrati** uz urađen ili preskočen korak. Ostali koraci zadržavaju svoje oznake.
+- U vodiču otvori **Svi koraci** i izaberi **Vrati** uz urađen ili preskočen korak. Ostali koraci zadržavaju svoje oznake.
 - **Kreni ispočetka** uz potvrdu briše vreme početka i sve oznake u današnjoj varijanti. Današnje izmene koraka ostaju. Rutina se ponovo prikazuje u istoriji kad je pokreneš. Raniji dani i sačuvani šablon ostaju isti.
 
 **Samo obavezni** preskače preostale opcione korake. **Pomeri na kraj** ostavlja korak za kasnije u istoj rutini. U istoriji su urađeni, preskočeni i nezavršeni koraci odvojeni.

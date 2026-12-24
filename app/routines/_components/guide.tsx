@@ -2,11 +2,12 @@
 
 import { Suspense, use, useEffect, useId, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, CalendarClock, Check, ChevronDown, CircleCheck, Clock3, Dumbbell, ListOrdered, Pencil, Play, RotateCcw, Timer, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { belgradeClock, belgradeDayBounds, belgradeDayKey } from "@/lib/day";
+import { belgradeClock } from "@/lib/day";
+import { routineGuideHref } from "@/lib/routines/links";
 import { entryRef, pendingSteps, stepActionKey, stepMinutes, stepTimes, type DayEntry, type RoutineDay, type Step } from "@/lib/routines/model";
 import { usePomodoro } from "@/lib/pomodoro/context";
 import { RoutinePurpose, RoutineSymbol, tones } from "./appearance";
@@ -126,9 +127,9 @@ function CurrentRoutine({ entry, today, appointment, select }: {
       <Link href="/routines" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline">Rutine <ArrowRight className="size-4" /></Link>
     </div>
     <div aria-live="polite" className="space-y-2">
-      <h2 className="break-words font-serif text-3xl font-semibold tracking-tight sm:text-4xl dark:font-sans dark:text-2xl">
+      <h1 className="break-words font-serif text-3xl font-semibold tracking-tight sm:text-4xl dark:font-sans dark:text-2xl">
         {!step ? "Kraj rutine" : working ? step.title : plan.title}
-      </h2>
+      </h1>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {!step ? <span>Urađeno {done} od {plan.steps.length} · Preskočeno {results.length - done}</span> : working ? <>
           {times.has(step.id) && <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-foreground"><Clock3 className="size-4" />{times.get(step.id)}</span>}
@@ -213,63 +214,16 @@ function CurrentRoutine({ entry, today, appointment, select }: {
   </div>;
 }
 
-function RoutineSummary({ entries, suggested }: { entries: DayEntry[]; suggested: DayEntry }) {
-  const { plan, results, startedAt } = suggested;
-  if (results.length === plan.steps.length) return "Završeno za danas";
-  if (!startedAt && entries.length === 2) {
-    return entries.map((e, i) => <span key={e.id} className="flex min-w-0 items-center gap-1">
-      {i > 0 && <span aria-hidden>·</span>}
-      <span className="truncate">{e.period}</span>
-      {e.startedAt ? <CircleCheck aria-label="Završeno" className="size-3.5 shrink-0" /> : e.plan.time}
-    </span>);
-  }
-  const detail = startedAt ? `${results.length}/${plan.steps.length}` : plan.time;
-  return <>
-    <span className="truncate">{plan.title}</span>
-    {detail && <span className="shrink-0">{detail}</span>}
-  </>;
-}
-
 export function RoutineGuide({ today, appointment }: { today: RoutineDay; appointment: Appointment }) {
-  const router = useRouter();
-  const params = useSearchParams();
-  const guideId = useId();
-  const requested = today.choices.find(c => c.id === params.get("routine"))?.period;
-  const selected = today.entries.find(e => e.period === requested);
-  const suggested = today.entries.find(e => e.period === today.suggested) ?? today.entries[0];
-  function select(id?: string) {
-    const url = new URL(window.location.href);
-    if (id) url.searchParams.set("routine", id);
-    else url.searchParams.delete("routine");
-    window.history.replaceState(null, "", url);
+  const id = useSearchParams().get("routine");
+  const period = id ? today.choices.find(c => c.id === id)?.period : today.suggested;
+  const entry = today.entries.find(e => e.period === period);
+  if (!entry) return <p className="mt-3 text-sm">Ova rutina danas nije dostupna. <Link className="underline" href="/routines">Otvori rutine</Link></p>;
+
+  function select(id: string) {
+    window.history.replaceState(null, "", routineGuideHref(id));
   }
 
-  useEffect(() => {
-    const check = () => { if (belgradeDayKey(new Date()) !== today.day) router.refresh(); };
-    const timeout = window.setTimeout(check, Math.max(100, belgradeDayBounds(today.day).end.getTime() - Date.now() + 100));
-    window.addEventListener("focus", check);
-    return () => { clearTimeout(timeout); window.removeEventListener("focus", check); };
-  }, [today.day, router]);
-
-  return <>
-    <button type="button" aria-controls={guideId} aria-expanded={!!selected} onClick={() => select(selected ? undefined : suggested.id)}
-      className="group flex min-h-11 w-full items-center gap-2 border-b border-border/70 text-left text-sm text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring">
-      <ListOrdered aria-hidden className="size-4 shrink-0" />
-      <span className="font-medium">Rutine</span>
-      <span className="ml-auto flex min-w-0 items-center gap-1.5 text-xs tabular-nums sm:text-sm">
-        {selected ? "Sakrij vodič" : <RoutineSummary entries={today.entries} suggested={suggested} />}
-      </span>
-      <ChevronDown aria-hidden className="size-4 shrink-0 group-aria-expanded:rotate-180" />
-    </button>
-    <div id={guideId} hidden={!selected}>
-      {selected && <ExpandedGuide today={today} entry={selected} appointment={appointment} select={select} />}
-    </div>
-  </>;
-}
-
-function ExpandedGuide({ today, entry, appointment, select }: {
-  today: RoutineDay; entry: DayEntry; appointment: Appointment; select: (id: string) => void;
-}) {
   return <section aria-label="Vodič kroz rutine" className="mt-3 min-w-0 rounded-2xl border border-border/80 bg-secondary/55 px-4 pt-3 pb-1 sm:px-6 sm:pt-4 dark:bg-card">
     {today.entries.length > 1 && <>
       <select aria-label="Deo dana" value={entry.id} className="mb-4 block w-full min-w-0 sm:hidden" onChange={e => select(e.target.value)}>

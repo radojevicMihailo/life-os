@@ -29,12 +29,13 @@ async function setTime(page: Page, label: string, hour: string, minute: string) 
   await picker.getByRole("button", { name: "Gotovo" }).click();
 }
 
-test("Today keeps the routine guide compact until opened, even during a run", async ({ page }) => {
+test("Today lists routines and opens each guide in Routines, including old reminder links", async ({ page }) => {
   test.setTimeout(60000);
   const period = "Pauza " + Date.now();
   const name = "Kratka pauza za šetnju i odmor od ekrana " + Date.now();
   const guide = page.getByRole("region", { name: "Vodič kroz rutine" });
-  const toggle = page.getByRole("button", { name: /^Rutine\b/ });
+  const panel = page.getByRole("region", { name: "Rutine", exact: true });
+  const row = panel.getByRole("link").filter({ hasText: name });
   await signIn(page);
   await openEditor(page);
   await page.getByLabel("Naziv rutine").fill(name);
@@ -46,30 +47,36 @@ test("Today keeps the routine guide compact until opened, even during a run", as
   await expect(page.getByRole("article", { name })).toBeVisible();
   await page.goto("/");
   await page.setViewportSize({ width: 320, height: 760 });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(guide).toBeHidden();
+  await expect(panel.getByRole("heading", { name: "Rutine" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Vidi sve: Rutine" })).toHaveAttribute("href", "/routines");
+  await expect(row).toBeVisible();
+  await expect(row).toContainText(period);
+  await expect(panel.getByRole("button")).toHaveCount(0);
+  await expect(guide).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Prioritetni zadaci" })).toBeInViewport();
-  await toggle.click();
-  await expect(guide).toBeVisible();
-  const periods = guide.getByLabel("Deo dana");
-  if (await periods.count()) await periods.selectOption({ label: period });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await row.click();
+  await expect(page).toHaveURL(/\/routines\/guide\?routine=/);
+  const url = new URL(page.url());
   await expect(guide.getByRole("heading")).toHaveText(name);
   await guide.getByRole("button", { name: "Pokreni rutinu" }).click();
   await expect(guide.getByRole("heading")).toHaveText("Prošetaj");
   await guide.getByRole("button", { name: "Gotovo", exact: true }).click();
   await expect(guide.getByRole("heading")).toHaveText("Popij vodu");
-  await toggle.click();
-  await expect(guide).toBeHidden();
+  await page.getByRole("main").getByRole("link", { name: "Danas", exact: true }).click();
   await expect(page).toHaveURL("/");
-  await page.reload();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(toggle).toContainText(name);
-  await expect(toggle.getByText("1/2", { exact: true })).toBeInViewport();
-  expect(await toggle.evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(60);
-  await toggle.click();
+  await expect(guide).toHaveCount(0);
+  await expect(row).toContainText("1/2");
+  await page.goto("/" + url.search);
+  await expect(page).toHaveURL(url.href);
   await expect(guide.getByRole("heading")).toHaveText("Popij vodu");
   await guide.getByRole("button", { name: "Gotovo", exact: true }).click();
   await expect(guide.getByRole("heading")).toHaveText("Kraj rutine");
+  await page.goto("/");
+  await expect(row).toContainText("Završeno");
+  await panel.getByRole("link", { name: "Vidi sve: Rutine" }).click();
+  await expect(page).toHaveURL("/routines");
+  await expect(page.getByRole("article", { name })).toBeVisible();
 });
 
 test("step estimates follow the planned time and then today's actual start", async ({ page }) => {
