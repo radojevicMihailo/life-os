@@ -20,7 +20,7 @@ try {
   pool = database;
   await migrate(database);
   await migrate(database);
-  const { applyRoutineCommand, loadRoutines, loadHistory } = await import("../../lib/routines/store");
+  const { applyRoutineCommand, loadRoutines, loadHistory, loadHabitOptions } = await import("../../lib/routines/store");
   const now = new Date("2026-12-20T06:50:00.000Z");
   const tomorrow = new Date("2026-12-20T23:00:00.000Z");
   const apply = (c: RoutineCommand, instant = now) => applyRoutineCommand(commandSchema.parse(c), instant);
@@ -129,6 +129,46 @@ try {
   await apply({ action: "save", target: null, period: "Ponoć", plan: { ...plan, title: "Ponoćna", days: 1, time: "00:05" }, active: true });
   const late = new Date("2026-12-20T22:55:00Z");
   assert.deepEqual((await collectRoutineReminders(database, late)).map(r => r.title), ["Ponoćna"]);
+
+  const binary = randomUUID();
+  await database.query("INSERT INTO habits(id,title,start_date) VALUES($1,'Čitanje','2026-12-20')", [binary]);
+  await database.query("UPDATE habits SET target_count=8 WHERE id=$1", [habit]);
+  assert.deepEqual(await loadHabitOptions("2026-12-19", [binary]), []);
+  assert.deepEqual(await loadHabitOptions(first.day, [habit]), [
+    { id: habit, name: "Voda", kind: "count", targetCount: 8, unit: null },
+  ]);
+  const goal = { ...plan.steps[0], id: randomUUID(), habitMode: "target" as const };
+  const check = { ...goal, id: randomUUID(), ref: binary, habitMode: undefined };
+  const extra = { ...goal, id: randomUUID(), habitMode: "increment" as const };
+  const again = { ...goal, id: randomUUID() };
+  await apply({ action: "save", target: null, period: "Pauza", active: true,
+    plan: { ...plan, steps: [check, goal, extra, again] } });
+  const pause = async () => entryRef((await read()).entries.find(e => e.period === "Pauza")!);
+  const countFor = async (id: string) => (await database.query(
+    "SELECT count FROM habit_logs WHERE habit_id=$1 AND date='2026-12-20'", [id],
+  )).rows[0]?.count;
+  await apply({ action: "start", ...await pause() });
+  await apply({ action: "skip", ...await pause(), stepId: check.id });
+  assert.equal(await countFor(binary), undefined);
+  await apply({ action: "undo", ...await pause(), stepId: check.id });
+  await database.query("UPDATE habits SET archived_at=now() WHERE id=$1", [binary]);
+  assert.deepEqual(await loadHabitOptions(first.day, [binary]), []);
+  const original = await pause();
+  await assert.rejects(apply({ action: "done", ...original, stepId: check.id }), /nije aktivna/);
+  assert.deepEqual(await pause(), original);
+  assert.equal(await countFor(binary), undefined);
+  await database.query("UPDATE habits SET archived_at=NULL WHERE id=$1", [binary]);
+  await apply({ action: "done", ...await pause(), stepId: check.id });
+  assert.equal(await countFor(binary), 1);
+  await apply({ action: "done", ...await pause(), stepId: goal.id });
+  assert.equal(await countFor(habit), 8);
+  await apply({ action: "done", ...await pause(), stepId: extra.id });
+  assert.equal(await countFor(habit), 9);
+  await apply({ action: "done", ...await pause(), stepId: again.id });
+  assert.equal(await countFor(habit), 9);
+  await apply({ action: "undo", ...await pause(), stepId: extra.id });
+  await apply({ action: "done", ...await pause(), stepId: extra.id });
+  assert.equal(await countFor(habit), 9);
   console.log("Routine database checks passed.");
 } finally {
   await pool?.end();

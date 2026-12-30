@@ -46,7 +46,8 @@ function LibraryItem({ item, today }: { item: Routine; today: RoutineDay }) {
             </summary>
             <ol className="ml-4 list-decimal space-y-1 py-1">{plan.steps.map(s => <li key={s.id} className="break-words">
               {times.has(s.id) && <span className="mr-2 inline-block font-medium tabular-nums text-primary sm:min-w-24">{times.get(s.id)}</span>}
-              {s.title}<span className="text-muted-foreground">{s.minutes !== null && <span className="whitespace-nowrap"> · {s.minutes} min</span>}{s.optional && " · opciono"}</span>
+              {s.title}{s.kind === "habit" && <span className="text-xs text-primary"> · navika</span>}
+              <span className="text-muted-foreground">{s.minutes !== null && <span className="whitespace-nowrap"> · {s.minutes} min</span>}{s.optional && " · opciono"}</span>
             </li>)}</ol>
           </details>
         </div>

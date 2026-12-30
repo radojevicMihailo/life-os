@@ -8,7 +8,8 @@ export default async function EditRoutinePage({ searchParams }: {
   searchParams: Promise<{ id?: string; mode?: string; period?: string }>;
 }) {
   const { id, mode, period } = await searchParams;
-  const [{ templates, today }, catalog] = await Promise.all([loadRoutines(new Date()), loadCatalog()]);
+  const now = new Date();
+  const [{ templates, today }, catalog] = await Promise.all([loadRoutines(now), loadCatalog(now)]);
   const source = templates.find(t => t.id === id);
   const entry = today.entries.find(e => e.id === id);
   if ((id && !source) || (mode === "today" && !entry) || (mode === "copy" && !source)) notFound();

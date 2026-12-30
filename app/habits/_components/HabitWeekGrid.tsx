@@ -7,7 +7,7 @@ import { srLatn } from "date-fns/locale";
 import type { Habit } from "@/db/schema/habits";
 import { upsertLog } from "../_actions/logs";
 import { isoDate } from "@/lib/habits/date";
-import { isScheduledOn } from "@/lib/habits/schedule";
+import { isScheduledOrLogged } from "@/lib/habits/schedule";
 import { dayProgress, metOnDay, type LogMap } from "@/lib/habits/stats";
 
 export function HabitWeekGrid({
@@ -41,11 +41,11 @@ export function HabitWeekGrid({
         {days.map((d) => {
           const iso = isoDate(d);
           const c = logs.get(iso);
-          const scheduled = isScheduledOn(habit, d, iso);
+          const active = isScheduledOrLogged(habit, d, iso, c);
           const met = metOnDay(habit, c);
           const prog = dayProgress(habit, c);
           const isBinary = habit.kind === "binary";
-          const clickable = isBinary && scheduled && !pending;
+          const clickable = isBinary && active && !pending;
           const title = `${format(d, "EEE, d. MMM", { locale: srLatn })}${
             c != null
               ? ` — ${c}${habit.kind === "count" ? `/${habit.targetCount}` : ""}`
@@ -54,7 +54,7 @@ export function HabitWeekGrid({
           const base =
             "h-7 w-7 rounded-md border text-[10px] flex items-center justify-center";
           let cls: string;
-          if (!scheduled) cls = "bg-muted/40 border-dashed text-muted-foreground/50";
+          if (!active) cls = "bg-muted/40 border-dashed text-muted-foreground/50";
           else if (met) cls = "bg-emerald-500 border-emerald-600 text-white";
           else if (prog > 0) cls = "bg-emerald-200 border-emerald-300 text-emerald-900";
           else cls = "bg-card border-border text-muted-foreground";

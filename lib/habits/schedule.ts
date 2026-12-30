@@ -34,6 +34,11 @@ export function isScheduledOn(habit: Habit, date: Date, isoDate: string): boolea
   return true;
 }
 
+// Show extra logs from routines without adding days to the streak schedule.
+export function isScheduledOrLogged(habit: Habit, date: Date, isoDate: string, count: number | undefined): boolean {
+  return (count ?? 0) > 0 ? isInRange(habit, isoDate) : isScheduledOn(habit, date, isoDate);
+}
+
 export function isCompleted(habit: Habit, todayIso: string): boolean {
   return habit.endDate != null && habit.endDate < todayIso;
 }

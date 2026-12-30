@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db, type DbTransaction } from "@/db";
 import { routine, routineRun, type Routine } from "@/db/schema/routines";
 import { habit, habitLog } from "@/db/schema/habits";
@@ -7,6 +7,7 @@ import { task } from "@/db/schema/tasks";
 import { workoutPlan } from "@/db/schema/physical";
 import { mealTemplate } from "@/db/schema/meals";
 import { belgradeDayKey } from "@/lib/day";
+import { isInRange } from "@/lib/habits/schedule";
 import { changeTaskStatus } from "@/lib/task-status";
 import { logMealTemplate } from "@/lib/meals/log-template";
 import { pendingSteps, routineDay, stepActionKey, type Catalog, type RoutineCommand, type Step } from "./model";
@@ -29,9 +30,18 @@ export function loadHistory(page: number) {
     .limit(historyPageSize + 1).offset((page - 1) * historyPageSize);
 }
 
-export async function loadCatalog(): Promise<Catalog> {
+export function loadHabitOptions(day: string, ids?: string[]) {
+  return db.select({
+    id: habit.id, name: habit.title, kind: habit.kind, targetCount: habit.targetCount, unit: habit.unit,
+  }).from(habit).where(and(
+    isNull(habit.archivedAt), lte(habit.startDate, day), or(isNull(habit.endDate), gte(habit.endDate, day)),
+    ids && inArray(habit.id, ids),
+  )).orderBy(habit.title);
+}
+
+export async function loadCatalog(now = new Date()): Promise<Catalog> {
   const [habits, tasks, plans, meals] = await Promise.all([
-    db.select({ id: habit.id, name: habit.title }).from(habit).where(isNull(habit.archivedAt)).orderBy(habit.title),
+    loadHabitOptions(belgradeDayKey(now)),
     db.select({ id: task.id, name: task.title }).from(task).where(inArray(task.status, ["backlog", "in_progress"])).orderBy(task.title),
     db.select({ id: workoutPlan.id, name: workoutPlan.name }).from(workoutPlan).where(isNull(workoutPlan.archivedAt)).orderBy(workoutPlan.name),
     db.select({ id: mealTemplate.id, name: mealTemplate.name }).from(mealTemplate).orderBy(mealTemplate.name),
@@ -44,12 +54,14 @@ async function completeLink(tx: DbTransaction, step: Step, day: string) {
   if (!id) return;
   if (step.kind === "habit") {
     const [row] = await tx.select().from(habit).where(and(eq(habit.id, id), isNull(habit.archivedAt))).for("share");
-    if (!row || row.startDate > day || (row.endDate && row.endDate < day)) {
+    if (!row || !isInRange(row, day)) {
       throw new RoutineError("Navika nije aktivna. Izmeni ili preskoči korak.");
     }
-    await tx.insert(habitLog).values({ habitId: id, date: day, count: 1 }).onConflictDoUpdate({
+    const increment = row.kind === "count" && step.habitMode !== "target";
+    const count = row.kind === "count" && !increment ? row.targetCount : 1;
+    await tx.insert(habitLog).values({ habitId: id, date: day, count }).onConflictDoUpdate({
       target: [habitLog.habitId, habitLog.date],
-      set: { count: row.kind === "count" ? sql`least(${habitLog.count} + 1, 1000000)` : 1 },
+      set: { count: increment ? sql`least(${habitLog.count} + 1, 1000000)` : sql`greatest(${habitLog.count}, ${count})` },
     });
   } else if (step.kind === "task") {
     const error = await changeTaskStatus(tx, id, "done", day);

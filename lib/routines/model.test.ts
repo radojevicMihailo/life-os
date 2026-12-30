@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { Routine, RoutineRun } from "@/db/schema/routines";
-import { commandSchema, entryRef, normalizePeriod, pendingSteps, planSchema, routineDay, stepMinutes, stepTimes, type RoutinePlan } from "./model";
+import { blankStep, commandSchema, entryRef, linkHabit, normalizePeriod, pendingSteps, planSchema, routineDay, stepActionKey, stepMinutes, stepTimes, type RoutinePlan } from "./model";
 import { updateProgress } from "./progress";
 
 const now = new Date("2026-12-20T07:25:00Z");
@@ -21,6 +21,25 @@ const run: RoutineRun = {
 const target = entryRef(routineDay(now, [morning, short], [run]).entries[0]);
 
 describe("rutine", () => {
+  it("links a habit without overwriting a custom step name, duration or optional flag", () => {
+    const water = { id: randomUUID(), name: "Voda", kind: "count" as const, targetCount: 8, unit: "čaše" };
+    const book = { id: randomUUID(), name: "Čitanje", kind: "binary" as const, targetCount: 1, unit: null };
+    const linked = linkHabit(blankStep(randomUUID()), water);
+    expect(linked).toMatchObject({ title: "Voda", kind: "habit", ref: water.id, habitMode: "target" });
+    expect(linkHabit(linked, book, water)).toMatchObject({ title: "Čitanje", ref: book.id, habitMode: undefined });
+    const custom = { ...linked, title: "Posle kafe", minutes: 5, optional: true };
+    expect(linkHabit(custom, book, water)).toMatchObject({ title: custom.title, minutes: 5, optional: true, ref: book.id });
+  });
+  it("keeps a single logging identity for a habit step and accepts old plans without a mode", () => {
+    const legacy = { ...plan.steps[0], kind: "habit" as const, ref: randomUUID() };
+    const linked = { ...legacy, habitMode: "target" as const };
+    const parsed = planSchema.parse({ ...plan, steps: [linked] });
+    expect(parsed.steps).toEqual([linked]);
+    expect(planSchema.parse({ ...plan, steps: [legacy] }).steps).toEqual([legacy]);
+    expect(stepActionKey(linked)).toBe(stepActionKey(legacy));
+    expect(planSchema.safeParse({ ...plan, steps: [{ ...linked, kind: "task" }] }).success).toBe(false);
+    expect(planSchema.safeParse({ ...plan, steps: [{ ...linked, habitMode: "other" }] }).success).toBe(false);
+  });
   it("keeps today's choice separate from an active routine and the other periods until Belgrade midnight", () => {
     const list = [morning, short, night];
     const selected = (date: string) => routineDay(new Date(date), list, [run]).entries.map(e => e.id);

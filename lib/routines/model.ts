@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Habit } from "@/db/schema/habits";
 import type { Routine, RoutineRun } from "@/db/schema/routines";
 import { belgradeCalendarDate, belgradeClock, belgradeDayKey } from "@/lib/day";
 import { weekdayBit } from "@/lib/habits/schedule";
@@ -12,7 +13,8 @@ export const linkLabels = {
   plain: "Običan korak", habit: "Navika", task: "Zadatak", workout: "Plan treninga",
   meal: "Šablon obroka", focus: "Pomodoro",
 };
-export type Catalog = Record<"habit" | "task" | "workout" | "meal", { id: string; name: string }[]>;
+export type HabitOption = Pick<Habit, "id" | "kind" | "targetCount" | "unit"> & { name: string };
+export type Catalog = Record<"task" | "workout" | "meal", { id: string; name: string }[]> & { habit: HabitOption[] };
 
 export function normalizePeriod(value: string) {
   const cleaned = value.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleLowerCase("sr-Latn");
@@ -32,7 +34,10 @@ const step = z.object({
   optional: z.boolean(),
   kind: z.enum(["plain", "habit", "task", "workout", "meal", "focus"]),
   ref: z.uuid().nullable(),
-}).refine(s => (s.kind === "plain" || s.kind === "focus") === (s.ref === null), "Izaberi šta povezuješ sa korakom.");
+  // Existing counted steps without a mode keep adding one repetition.
+  habitMode: z.enum(["target", "increment"]).optional(),
+}).refine(s => (s.kind === "plain" || s.kind === "focus") === (s.ref === null), "Izaberi šta povezuješ sa korakom.")
+  .refine(s => !s.habitMode || s.kind === "habit", "Način upisa važi samo za navike.");
 
 export const planSchema = schedule.safeExtend({
   title: z.string().trim().min(1, "Unesi naziv rutine.").max(100),
@@ -78,6 +83,19 @@ export type RoutineCommand = z.infer<typeof commandSchema>;
 
 export function blankStep(id: string): Step {
   return { id, title: "", minutes: null, optional: false, kind: "plain", ref: null };
+}
+
+export function linkHabit(step: Step, habit: HabitOption, previous?: HabitOption): Step {
+  const useName = !step.title.trim() || step.title === previous?.name.slice(0, 200);
+  return {
+    ...step, kind: "habit", ref: habit.id,
+    title: useName ? habit.name.slice(0, 200) : step.title,
+    habitMode: habit.kind === "count" ? "target" : undefined,
+  };
+}
+
+export function habitTargetLabel(habit: HabitOption) {
+  return [habit.targetCount, habit.unit].filter(Boolean).join(" ");
 }
 
 function duration({ minutes }: Step) {

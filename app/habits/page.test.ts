@@ -22,6 +22,23 @@ function propsMatching(node: ReactNode, predicate: (props: Record<string, unknow
 afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });
 
 describe("habit page history", () => {
+  it("shows a routine log outside the usual weekdays without adding an unplanned day to statistics", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-04T10:00:00Z")); // Sunday
+    const habit = {
+      id: "weekdays", title: "Read", kind: "binary", cadence: "weekdays", weekdays: 31,
+      startDate: "2026-10-02", endDate: null, targetCount: 1,
+    } as Habit;
+    select.mockReturnValue({ from: () => ({ where }) });
+    where.mockReturnValueOnce({ orderBy });
+    orderBy.mockResolvedValue([habit, { ...habit, id: "unlogged" }]);
+    where.mockResolvedValueOnce([{ habitId: habit.id, date: "2026-10-04", count: 1 }]);
+    const page = await HabitsPage();
+    const rows = propsMatching(page, props => "isoToday" in props);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ habit, count: 1, streak: 0 });
+    expect(propsMatching(page, props => "pct30" in props)[0]).toMatchObject({ pct30: 0 });
+  });
   it("displays a 100-day current/best streak instead of truncating it to the 30-day percentage window", async () => {
     vi.useFakeTimers();
     const today = new Date(2026, 9, 2, 12);

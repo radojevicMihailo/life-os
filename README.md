@@ -138,7 +138,11 @@ U polje **Svrha rutine** možeš da upišeš cilj ili svoja razmišljanja. Vodi�
 
 **Samo obavezni** preskače preostale opcione korake. **Pomeri na kraj** ostavlja korak za kasnije u istoj rutini. U istoriji su urađeni, preskočeni i nezavršeni koraci odvojeni.
 
-Potvrda povezanog koraka beleži naviku (jedno ponavljanje za brojčanu naviku), završava zadatak ili upisuje obrok iz šablona. Vraćanje koraka, uklanjanje i restart čuvaju ove upise. Ponovna potvrda istog koraka sa istom vezom u današnjoj varijanti neće ih duplirati.
+U odeljku **Koraci** izaberi **Dodaj naviku** ili **Poveži naviku** na postojećem običnom koraku. Izaberi aktivnu naviku i sačuvaj rutinu. U vodiču pritisni **Gotovo i upiši naviku** da označiš korak i zabeležiš naviku za danas. **Preskoči** ne upisuje naviku. Upis van uobičajenog rasporeda vidi se u **Navikama** i na ekranu **Danas**, a niz i procenat se i dalje računaju po rasporedu.
+
+Za brojčanu naviku izaberi **Ispuni dnevni cilj** ili **Dodaj jedno ponavljanje**. Nove veze podrazumevano popunjavaju dnevni cilj i čuvaju veći već upisani broj. Ranije povezani koraci i dalje dodaju jedno ponavljanje dok ne promeniš podešavanje.
+
+Potvrda povezanog koraka može i da završi zadatak ili upiše obrok iz šablona. Vraćanje koraka, uklanjanje i restart čuvaju upise u Navikama, Zadacima i Ishrani. Ponovna potvrda istog koraka sa istom vezom u današnjoj varijanti neće ih duplirati.
 
 Za trening se otvara izabrani plan u obrascu za beleženje rezultata. Kad pokreneš Pomodoro, tajmer koristi trajanje koraka ili uobičajeno trajanje rada iz tvojih podešavanja ako su minuti prazni. Ako uključiš podsetnik uz zakazanu rutinu, postojeći Web Push šalje obaveštenje deset minuta pre početka na uređajima sa uključenim notifikacijama.
 

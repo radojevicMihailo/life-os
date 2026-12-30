@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, Plus } from "lucide-react";
+import { Check, ChevronLeft, CircleCheck, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,11 +11,11 @@ import { belgradeClock } from "@/lib/day";
 import { routineGuideHref } from "@/lib/routines/links";
 import { WEEKDAY_LABELS } from "@/lib/habits/schedule";
 import {
-  blankStep, colors, icons, normalizePeriod, periodSuggestions, entryRef, purposeMaxLength, resultsAfterEdit, stepMinutes, stepTimes,
-  type RoutineDay, type DayEntry, type Catalog, type RoutinePlan, type Step,
+  blankStep, colors, icons, linkHabit, normalizePeriod, periodSuggestions, entryRef, purposeMaxLength, resultsAfterEdit, stepMinutes, stepTimes,
+  type RoutineDay, type DayEntry, type Catalog, type HabitOption, type RoutinePlan, type Step,
 } from "@/lib/routines/model";
 import { symbols, tones } from "./appearance";
-import { StepEditor } from "./step-editor";
+import { HabitPicker, StepEditor } from "./step-editor";
 import { useRoutineAction } from "./use-routine-action";
 
 const pick = "grid size-11 shrink-0 place-items-center rounded-lg border border-transparent hover:bg-secondary aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary";
@@ -44,6 +44,13 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
   const times = stepTimes(steps, start, results);
   const update = (patch: Partial<RoutinePlan>) => setPlan(p => ({ ...p, ...patch }));
   const setSteps = (steps: Step[]) => update({ steps });
+  const last = steps.at(-1);
+  const empty = last?.kind === "plain" && !last.title.trim() ? last : null;
+
+  function addHabit(habit: HabitOption) {
+    const linked = linkHabit(empty ?? blankStep(crypto.randomUUID()), habit);
+    setSteps([...(empty ? steps.slice(0, -1) : steps), linked]);
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -152,10 +159,17 @@ export function RoutineEditor({ initial, initialPeriod, daily, catalog, choices,
             next.splice(index + offset, 0, step);
             setSteps(next);
           }} />)}
-        <Button type="button" size="lg" variant="outline" className="w-full border-dashed" disabled={plan.steps.length >= 200}
-          onClick={() => setSteps([...steps, blankStep(crypto.randomUUID())])}>
-          <Plus />Dodaj korak
-        </Button>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button type="button" size="lg" variant="outline" className="border-dashed" disabled={steps.length >= 200}
+            onClick={() => setSteps([...steps, blankStep(crypto.randomUUID())])}>
+            <Plus />Dodaj korak
+          </Button>
+          <HabitPicker habits={catalog.habit} onSelect={addHabit}>
+            <Button type="button" size="lg" variant="outline" className="border-dashed text-primary" disabled={!empty && steps.length >= 200}>
+              <CircleCheck />Dodaj naviku
+            </Button>
+          </HabitPicker>
+        </div>
         <p className="text-xs text-muted-foreground">Ako žuriš, vodič ti može ponuditi samo obavezne korake.</p>
       </section>
     </fieldset>

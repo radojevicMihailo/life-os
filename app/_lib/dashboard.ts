@@ -5,7 +5,7 @@ import { and, asc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { habit, habitLog } from "@/db/schema/habits";
 import { priority, task } from "@/db/schema/tasks";
-import { isScheduledOn } from "@/lib/habits/schedule";
+import { isScheduledOrLogged } from "@/lib/habits/schedule";
 import { belgradeCalendarDate, belgradeDayBounds, belgradeDayKey } from "@/lib/day";
 import { fetchGoogleEventsAction } from "@/app/(tasks)/_actions/google";
 import { listGoals } from "@/modules/finance/read-models/goals";
@@ -20,7 +20,8 @@ export async function loadDashboardHabits(now: Date) {
   ]);
   const counts = new Map(logs.map((log) => [log.habitId, log.count]));
   const calendarDate = belgradeCalendarDate(now);
-  return habits.filter((item) => isScheduledOn(item, calendarDate, dayKey)).map((item) => ({ habit: item, count: counts.get(item.id) ?? 0 }));
+  return habits.filter(item => isScheduledOrLogged(item, calendarDate, dayKey, counts.get(item.id)))
+    .map(item => ({ habit: item, count: counts.get(item.id) ?? 0 }));
 }
 
 export async function loadDashboardGoals() {

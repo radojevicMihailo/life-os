@@ -9,7 +9,7 @@ import { HabitTodayRow } from "./_components/HabitTodayRow";
 import { HabitWeekGrid } from "./_components/HabitWeekGrid";
 import { HabitStatsCard } from "./_components/HabitStatsCard";
 import { isoDate, lastNDays } from "@/lib/habits/date";
-import { isCompleted, isScheduledOn } from "@/lib/habits/schedule";
+import { isCompleted, isScheduledOrLogged } from "@/lib/habits/schedule";
 import {
   buildLogMap,
   bestStreak,
@@ -52,7 +52,7 @@ export default async function HabitsPage() {
 
   const active = habits.filter(h => !isCompleted(h, todayIso));
   const completed = habits.filter(h => isCompleted(h, todayIso));
-  const scheduledToday = active.filter((h) => isScheduledOn(h, today, todayIso));
+  const todayHabits = active.filter((h) => isScheduledOrLogged(h, today, todayIso, statistics.get(h.id)!.logs.get(todayIso)));
 
   return (
     <div className="space-y-8">
@@ -80,12 +80,12 @@ export default async function HabitsPage() {
             <h2 id="active-habits" className="text-xl font-semibold">Aktivne navike · {active.length}</h2>
           <section className="space-y-2">
             <h3 className="text-sm font-semibold text-muted-foreground">
-              Danas · {scheduledToday.length}
+              Danas · {todayHabits.length}
             </h3>
-            {scheduledToday.length === 0 ? (
+            {todayHabits.length === 0 ? (
               <p className="text-sm text-muted-foreground">Danas nema planiranih navika.</p>
             ) : (
-              scheduledToday.map((h) => {
+              todayHabits.map((h) => {
                 const stats = statistics.get(h.id)!;
                 return (
                   <HabitTodayRow

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { belgradeClock } from "@/lib/day";
 import { routineGuideHref } from "@/lib/routines/links";
-import { entryRef, pendingSteps, stepActionKey, stepMinutes, stepTimes, type DayEntry, type RoutineDay, type Step } from "@/lib/routines/model";
+import { entryRef, habitTargetLabel, pendingSteps, stepActionKey, stepMinutes, stepTimes, type DayEntry, type HabitOption, type RoutineDay, type Step } from "@/lib/routines/model";
 import { usePomodoro } from "@/lib/pomodoro/context";
 import { RoutinePurpose, RoutineSymbol, tones } from "./appearance";
 import { useRoutineAction } from "./use-routine-action";
@@ -57,7 +57,8 @@ function RoutineSteps({ entry, times, pending, undo }: {
         <span className="w-5 shrink-0 text-muted-foreground">{i+1}.</span>
         <span className="min-w-0 flex-1 break-words">
           {times.size > 0 && <span className="mr-2 block font-medium tabular-nums text-primary sm:inline-block sm:min-w-24">{times.get(s.id)}</span>}
-          {s.title}{s.optional && <span className="text-xs text-muted-foreground"> · opciono</span>}
+          {s.title}{s.kind === "habit" && <span className="text-xs text-primary"> · navika</span>}
+          {s.optional && <span className="text-xs text-muted-foreground"> · opciono</span>}
           {status && <span className="block text-xs text-muted-foreground sm:ml-2 sm:inline">{status}</span>}
         </span>
         {result ? <Button size="sm" variant="ghost" className="min-h-11 gap-1 text-primary" aria-label={`Vrati korak ${s.title}`}
@@ -68,8 +69,8 @@ function RoutineSteps({ entry, times, pending, undo }: {
   </details>;
 }
 
-function CurrentRoutine({ entry, today, appointment, select }: {
-  entry: DayEntry; today: RoutineDay; appointment: Appointment; select: (id: string) => void;
+function CurrentRoutine({ entry, today, habits, appointment, select }: {
+  entry: DayEntry; today: RoutineDay; habits: HabitOption[]; appointment: Appointment; select: (id: string) => void;
 }) {
   const { error, pending, run } = useRoutineAction();
   const { plan, startedAt, results, period } = entry;
@@ -94,9 +95,13 @@ function CurrentRoutine({ entry, today, appointment, select }: {
   const progress = results.length / plan.steps.length * 100;
   const working = started && !!step;
   const recorded = step && plan.recordedLinks?.includes(stepActionKey(step));
+  const loggingHabit = working && step.kind === "habit" && !recorded;
+  const habit = loggingHabit ? habits.find(h => h.id === step.ref) : undefined;
 
   function record(action: "done" | "skip" | "later") {
-    run({ ...current, action, stepId: step.id }, action === "later" ? "Korak je pomeren na kraj." : undefined, () => {
+    const message = action === "later" ? "Korak je pomeren na kraj."
+      : action === "done" && habit ? "Navika je zabeležena." : undefined;
+    run({ ...current, action, stepId: step.id }, message, () => {
       if (focusing) timer.reset();
     });
   }
@@ -169,11 +174,17 @@ function CurrentRoutine({ entry, today, appointment, select }: {
     {working && recorded && <p className="text-sm text-muted-foreground">
       Ovaj korak je već evidentiran. Potvrda samo vraća oznaku u rutini.
     </p>}
+    {loggingHabit && (habit ? <p className="flex items-start gap-2 text-sm text-primary">
+      <CircleCheck className="mt-0.5 size-4 shrink-0" />
+      <span className="min-w-0 break-words">Navika · {habit.name}
+        {habit.kind === "count" && (step.habitMode === "target" ? ` · Dnevni cilj ${habitTargetLabel(habit)}` : " · +1 ponavljanje")}
+      </span>
+    </p> : <p className="text-sm text-muted-foreground">Navika nije aktivna. Izmeni ili preskoči korak.</p>)}
     <div className="flex flex-wrap items-center gap-2">
       {!step ? other && <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal break-words" onClick={() => select(other.id)}>Sledi · {other.period} <ArrowRight /></Button>
         : !started ? <Button size="lg" disabled={pending} onClick={() => run({ action: "start", ...current, startTime })}><Play />Pokreni rutinu</Button>
         : <>
-          <Button size="lg" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={pending} onClick={() => record("done")}>
+          <Button size="lg" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={pending || (loggingHabit && !habit)} onClick={() => record("done")}>
             <Check />{recorded ? "Gotovo" : completionLabels[step.kind] ?? "Gotovo"}
           </Button>
           {next && <Button className="min-h-11" variant="outline" disabled={pending} onClick={() => record("later")}>Pomeri na kraj</Button>}
@@ -214,7 +225,7 @@ function CurrentRoutine({ entry, today, appointment, select }: {
   </div>;
 }
 
-export function RoutineGuide({ today, appointment }: { today: RoutineDay; appointment: Appointment }) {
+export function RoutineGuide({ today, habits, appointment }: { today: RoutineDay; habits: HabitOption[]; appointment: Appointment }) {
   const id = useSearchParams().get("routine");
   const period = id ? today.choices.find(c => c.id === id)?.period : today.suggested;
   const entry = today.entries.find(e => e.period === period);
@@ -238,6 +249,6 @@ export function RoutineGuide({ today, appointment }: { today: RoutineDay; appoin
       )}
       </div>
     </>}
-    <CurrentRoutine key={entry.id} entry={entry} today={today} appointment={appointment} select={select} />
+    <CurrentRoutine key={entry.id} entry={entry} today={today} habits={habits} appointment={appointment} select={select} />
   </section>;
 }

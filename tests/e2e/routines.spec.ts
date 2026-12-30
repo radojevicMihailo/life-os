@@ -29,6 +29,64 @@ async function setTime(page: Page, label: string, hour: string, minute: string) 
   await picker.getByRole("button", { name: "Gotovo" }).click();
 }
 
+test("a routine can add a habit, link an existing step and complete both in Habits", async ({ page }) => {
+  test.setTimeout(90000);
+  const suffix = Date.now();
+  const name = "Pauza " + suffix;
+  const walk = "Šetnja " + suffix;
+  const reading = "Čitanje " + suffix;
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const guide = page.getByRole("region", { name: "Vodič kroz rutine" });
+  const checked = page.getByRole("checkbox", { name: "Označi naviku: " + walk });
+  const count = page.getByLabel("Broj za naviku: " + reading);
+  await signIn(page);
+  for (const title of [walk, reading]) {
+    await page.goto("/habits/new");
+    await page.getByLabel("Naslov", { exact: true }).fill(title);
+    if (title === reading) {
+      await page.getByRole("combobox").filter({ hasText: "Urađeno / nije urađeno" }).click();
+      await page.getByRole("option", { name: "Broj ponavljanja" }).click();
+      await page.getByLabel("Dnevni cilj").fill("10");
+      await page.getByLabel("Jedinica mere").fill("strana");
+    }
+    await button("Kreiraj naviku").click();
+    await expect(page).toHaveURL("/habits");
+  }
+  await expect(checked).not.toBeChecked();
+  await expect(count).toHaveValue("0");
+  await openEditor(page);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.getByLabel("Naziv rutine").fill(name);
+  await page.getByLabel("Deo dana").fill(name);
+  await button("Dodaj naviku").click();
+  await page.getByRole("menuitem", { name: walk }).click();
+  await expect(page.getByLabel("Naziv koraka")).toHaveValue(walk);
+  await button("Dodaj korak").click();
+  await page.getByLabel("Naziv koraka").nth(1).fill("Otvori knjigu");
+  await button("Poveži naviku").click();
+  await page.getByRole("menuitem", { name: reading }).click();
+  await expect(page.getByLabel("Naziv koraka").nth(1)).toHaveValue("Otvori knjigu");
+  await expect(page.getByLabel("Kad završiš korak")).toHaveValue("target");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await button("Sačuvaj rutinu").click();
+  const card = page.getByRole("article", { name });
+  await card.getByRole("link", { name: "Otvori vodič" }).click();
+  await button("Pokreni rutinu").click();
+  await expect(guide.getByRole("heading")).toHaveText(walk);
+  await button("Gotovo i upiši naviku").click();
+  await expect(guide.getByRole("heading")).toHaveText("Otvori knjigu");
+  await expect(guide).toContainText(reading + " · Dnevni cilj 10 strana");
+  await button("Gotovo i upiši naviku").click();
+  await expect(guide.getByRole("heading")).toHaveText("Kraj rutine");
+  await page.getByRole("main").getByRole("link", { name: "Danas", exact: true }).click();
+  await expect(checked).toBeChecked();
+  await expect(count).toHaveValue("10");
+  await page.getByRole("link", { name: "Vidi sve: Navike" }).click();
+  await expect(page).toHaveURL("/habits");
+  await expect(checked).toBeChecked();
+  await expect(count).toHaveValue("10");
+});
+
 test("Today lists routines and opens each guide in Routines, including old reminder links", async ({ page }) => {
   test.setTimeout(60000);
   const period = "Pauza " + Date.now();
