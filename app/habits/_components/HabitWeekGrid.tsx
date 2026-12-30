@@ -8,6 +8,7 @@ import type { Habit } from "@/db/schema/habits";
 import { upsertLog } from "../_actions/logs";
 import { isoDate } from "@/lib/habits/date";
 import { isScheduledOrLogged } from "@/lib/habits/schedule";
+import { canLogHabit } from "@/lib/habits/status";
 import { dayProgress, metOnDay, type LogMap } from "@/lib/habits/stats";
 
 export function HabitWeekGrid({
@@ -45,7 +46,7 @@ export function HabitWeekGrid({
           const met = metOnDay(habit, c);
           const prog = dayProgress(habit, c);
           const isBinary = habit.kind === "binary";
-          const clickable = isBinary && active && !pending;
+          const clickable = isBinary && active && canLogHabit(habit, iso) && !pending;
           const title = `${format(d, "EEE, d. MMM", { locale: srLatn })}${
             c != null
               ? ` — ${c}${habit.kind === "count" ? `/${habit.targetCount}` : ""}`

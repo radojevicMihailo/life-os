@@ -116,6 +116,18 @@ Ovu promenljivu ne usmeravati na aplikacionu bazu.
 
 Za ponovljivo lokalno merenje pokreni `scripts/measure-pages.mjs` uz `LIFE_OS_MEASURE_URL` i `LIFE_OS_MEASURE_PASSWORD` privremene testne aplikacije. Skripta prihvata samo lokalnu adresu i ispisuje vreme odgovora i veličinu HTML-a, bez sadržaja podataka. Ta merenja nisu zamena za produkciono merenje pod stvarnim opterećenjem.
 
+## Navike
+
+Za statuse je potrebna migracija `0022_habit_status.sql` koju primenjuje `pnpm db:migrate`. Postojeće navike zadržavaju datume, arhivu i evidencije.
+
+Na stranici **Navike → Sve navike** upiši naziv i pritisni **Dodaj** ili Enter. Brzi unos podrazumevano pravi pauziranu dnevnu naviku. Možeš da uneseš više navika zaredom, pretražiš ih i filtriraš po statusu. Za poseban raspored ili brojčani cilj izaberi naziv navike ili **Nova navika**.
+
+- **Aktivna** se prikazuje u dnevnom pregledu po svom rasporedu. Ako pri uređivanju odrediš budući datum početka, navika je **Zakazana** do tog datuma.
+- **Pauzirana** se ne prikazuje među današnjim obavezama. Dani pauze ne računaju se kao propušteni. Upis koji si već napravio na dan pauze ostaje sačuvan.
+- **Završena** odmah prestaje da se prati. Ako koristiš datum završetka, taj dan je još uključen u raspored.
+
+Izborom **Aktivna** na spisku ponovo uključuješ naviku bez gubitka istorije. Ranije povezani koraci rutina ostaju sačuvani. Dok je navika neaktivna, možeš da preskočiš njen korak.
+
 ## Rutine
 
 Pokreni `pnpm db:migrate` za migraciju `0021_routines.sql`. U **Rutine → Nova rutina** izaberi ili upiši deo dana, dodaj korake i odredi dane u nedelji. **Dodaj varijantu** otvara praznu rutinu za isti deo dana. Da bi krenuo od postojećih koraka, izaberi **⋯ → Dupliraj rutinu**.

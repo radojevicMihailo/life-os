@@ -1,7 +1,8 @@
 import { belgradeCalendarDate } from "@/lib/day";
 import Link from "next/link";
 import { and, inArray, isNull, lte } from "drizzle-orm";
-import { Plus } from "lucide-react";
+import { ListFilter, Plus } from "lucide-react";
+import { RefreshOnNewDay } from "@/app/_components/refresh-on-new-day";
 import { db } from "@/db";
 import { habit, habitLog, type Habit, type HabitLog } from "@/db/schema/habits";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,8 @@ import { HabitTodayRow } from "./_components/HabitTodayRow";
 import { HabitWeekGrid } from "./_components/HabitWeekGrid";
 import { HabitStatsCard } from "./_components/HabitStatsCard";
 import { isoDate, lastNDays } from "@/lib/habits/date";
-import { isCompleted, isScheduledOrLogged } from "@/lib/habits/schedule";
+import { isScheduledOrLogged } from "@/lib/habits/schedule";
+import { habitStatus } from "@/lib/habits/status";
 import {
   buildLogMap,
   bestStreak,
@@ -30,7 +32,12 @@ export default async function HabitsPage() {
     .where(isNull(habit.archivedAt))
     .orderBy(habit.sortOrder, habit.createdAt);
 
-  const habitIds = habits.map((h) => h.id);
+  const active = habits.filter(h => habitStatus(h, todayIso) === "active");
+  const completed = habits.filter(h => habitStatus(h, todayIso) === "completed");
+  const paused = habits.filter(h => habitStatus(h, todayIso) === "paused").length;
+  const scheduled = habits.length - active.length - completed.length - paused;
+  const tracked = [...active, ...completed];
+  const habitIds = tracked.map((h) => h.id);
 
   // Streaks need complete history; a 30-day query silently truncates long runs.
   const historyLogs: HabitLog[] =
@@ -42,28 +49,28 @@ export default async function HabitsPage() {
       : [];
 
   const historyByHabit = new Map<string, HabitLog[]>();
-  for (const h of habits) historyByHabit.set(h.id, []);
+  for (const h of tracked) historyByHabit.set(h.id, []);
   for (const log of historyLogs) historyByHabit.get(log.habitId)?.push(log);
 
-  const statistics = new Map(habits.map((h) => {
+  const statistics = new Map(tracked.map((h) => {
     const logs = buildLogMap(historyByHabit.get(h.id) ?? []);
     return [h.id, { logs, current: currentStreak(h, logs, today), best: bestStreak(h, logs, today), pct30: completionPct30d(h, logs, today) }];
   }));
 
-  const active = habits.filter(h => !isCompleted(h, todayIso));
-  const completed = habits.filter(h => isCompleted(h, todayIso));
   const todayHabits = active.filter((h) => isScheduledOrLogged(h, today, todayIso, statistics.get(h.id)!.logs.get(todayIso)));
 
   return (
     <div className="space-y-8">
+      <RefreshOnNewDay day={todayIso} />
       <header className="space-y-4">
         <h1 className="text-3xl font-semibold tracking-tight">Navike</h1>
-        <Button asChild size="sm" className="gap-1">
-          <Link href="/habits/new">
-            <Plus className="h-4 w-4" />
-            Nova navika
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild size="sm" className="min-h-11"><Link href="/habits/new"><Plus />Nova navika</Link></Button>
+          <Button asChild size="sm" className="min-h-11" variant="outline"><Link href="/habits/manage"><ListFilter />Sve navike</Link></Button>
+        </div>
+        {(paused > 0 || scheduled > 0) && <Link href="/habits/manage" className="block text-sm text-muted-foreground hover:underline">
+          {[paused > 0 && `Pauzirane · ${paused}`, scheduled > 0 && `Zakazane · ${scheduled}`].filter(Boolean).join(" · ")}
+        </Link>}
       </header>
 
       {habits.length === 0 ? (

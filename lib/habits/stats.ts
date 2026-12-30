@@ -2,9 +2,11 @@ import { addDays, parseISO } from "date-fns";
 import type { Habit, HabitLog } from "@/db/schema/habits";
 import { isoDate, weekKey } from "./date";
 import { isInRange, isScheduledOn } from "./schedule";
+import { inactiveOn, trackingEnd } from "./status";
 
 export function statisticsEnd(habit: Habit, today: Date): Date {
-  return habit.endDate && habit.endDate < isoDate(today) ? parseISO(habit.endDate) : today;
+  const end = trackingEnd(habit);
+  return end && end < isoDate(today) ? parseISO(end) : today;
 }
 
 export type LogMap = Map<string, number>;
@@ -37,8 +39,9 @@ function currentStreakDailyLike(
   while (true) {
     const iso = isoDate(cursor);
     if (!isInRange(habit, iso)) break;
-    if (isScheduledOn(habit, cursor, iso)) {
-      if (metOnDay(habit, logs.get(iso))) streak++;
+    const met = metOnDay(habit, logs.get(iso));
+    if (isScheduledOn(habit, cursor, iso, met)) {
+      if (met) streak++;
       else if (iso === isoDate(today) && !logs.has(iso)) {
         // today not yet logged — skip without breaking
       } else break;
@@ -49,20 +52,30 @@ function currentStreakDailyLike(
   return streak;
 }
 
-function metWeekTarget(
+function weekResult(
   habit: Habit,
   logs: LogMap,
   weekStart: Date,
   through: Date,
-): boolean {
+): "met" | "paused" | "missed" {
   let met = 0;
+  let available = 0;
+  let paused = false;
   for (let i = 0; i < 7; i++) {
     const d = addDays(weekStart, i);
     const iso = isoDate(d);
-    if (!isInRange(habit, iso) || iso > isoDate(through)) continue;
-    if (metOnDay(habit, logs.get(iso))) met++;
+    if (!isInRange(habit, iso)) continue;
+    const done = metOnDay(habit, logs.get(iso));
+    if (inactiveOn(habit, iso) && !done) {
+      paused = true;
+      continue;
+    }
+    if (iso > isoDate(through)) continue;
+    available++;
+    if (done) met++;
   }
-  return met >= habit.weeklyTarget;
+  if (met >= habit.weeklyTarget) return "met";
+  return paused && available < habit.weeklyTarget ? "paused" : "missed";
 }
 
 function currentStreakWeekly(habit: Habit, logs: LogMap, today: Date): number {
@@ -72,10 +85,9 @@ function currentStreakWeekly(habit: Habit, logs: LogMap, today: Date): number {
   const isCurrentWeek = (d: Date) => isoDate(through) === isoDate(today) && weekKey(d) === weekKey(today);
   while (true) {
     const ws = parseISO(weekKey(cursor));
-    if (metWeekTarget(habit, logs, ws, through)) streak++;
-    else if (isCurrentWeek(cursor)) {
-      // current week not yet met — don't break
-    } else break;
+    const result = weekResult(habit, logs, ws, through);
+    if (result === "met") streak++;
+    else if (result === "missed" && !isCurrentWeek(cursor)) break;
     cursor = addDays(ws, -1);
     if (streak > 520) break;
   }
@@ -97,10 +109,11 @@ export function bestStreak(habit: Habit, logs: LogMap, today: Date): number {
     let ws = parseISO(weekKey(start));
     const end = through;
     while (ws <= end) {
-      if (metWeekTarget(habit, logs, ws, through)) {
+      const result = weekResult(habit, logs, ws, through);
+      if (result === "met") {
         run++;
         if (run > best) best = run;
-      } else {
+      } else if (result === "missed") {
         run = 0;
       }
       ws = addDays(ws, 7);
@@ -113,8 +126,9 @@ export function bestStreak(habit: Habit, logs: LogMap, today: Date): number {
   let cursor = start;
   while (cursor <= through) {
     const iso = isoDate(cursor);
-    if (isScheduledOn(habit, cursor, iso)) {
-      if (metOnDay(habit, logs.get(iso))) {
+    const met = metOnDay(habit, logs.get(iso));
+    if (isScheduledOn(habit, cursor, iso, met)) {
+      if (met) {
         run++;
         if (run > best) best = run;
       } else {
@@ -137,9 +151,10 @@ export function completionPct30d(
   for (let i = 0; i < 30; i++) {
     const d = addDays(through, -i);
     const iso = isoDate(d);
-    if (!isScheduledOn(habit, d, iso)) continue;
+    const done = metOnDay(habit, logs.get(iso));
+    if (!isScheduledOn(habit, d, iso, done)) continue;
     scheduled++;
-    if (metOnDay(habit, logs.get(iso))) met++;
+    if (done) met++;
   }
   if (scheduled === 0) return 0;
   return Math.round((met / scheduled) * 100);

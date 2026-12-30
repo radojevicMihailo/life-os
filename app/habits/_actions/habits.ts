@@ -2,14 +2,18 @@
 
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { habit } from "@/db/schema/habits";
+import { habit, type HabitStatus } from "@/db/schema/habits";
+import { belgradeDayKey } from "@/lib/day";
+import { statusChange } from "@/lib/habits/status";
 import {
+  changeHabitStatusSchema,
   createHabitSchema,
   updateHabitSchema,
   type CreateHabitInput,
   type UpdateHabitInput,
 } from "@/lib/validation/habits";
 import { revalidateHabitRoutes } from "./_revalidate";
+import { hasHabitAccess } from "./_access";
 
 type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -20,6 +24,7 @@ function fail(error: string): ActionResult<never> {
 export async function createHabit(
   input: CreateHabitInput,
 ): Promise<ActionResult<{ id: string }>> {
+  if (!await hasHabitAccess()) return fail("Prijavi se ponovo.");
   const parsed = createHabitSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Unos nije ispravan.");
 
@@ -37,6 +42,8 @@ export async function createHabit(
       weekdays: v.weekdays,
       startDate: v.startDate,
       endDate: v.endDate ?? null,
+      status: v.status ?? "active",
+      inactiveSince: v.status && v.status !== "active" ? belgradeDayKey(new Date()) : null,
     })
     .returning({ id: habit.id });
 
@@ -45,32 +52,36 @@ export async function createHabit(
 }
 
 export async function updateHabit(input: UpdateHabitInput): Promise<ActionResult> {
+  if (!await hasHabitAccess()) return fail("Prijavi se ponovo.");
   const parsed = updateHabitSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Unos nije ispravan.");
-  const { id, ...patch } = parsed.data;
+  const { id, status, ...patch } = parsed.data;
+  return saveChange(id, status, { ...patch, description: patch.description ?? null, unit: patch.unit ?? null, endDate: patch.endDate ?? null });
+}
 
-  await db
-    .update(habit)
-    .set({
-      title: patch.title,
-      description: patch.description ?? null,
-      kind: patch.kind,
-      targetCount: patch.targetCount,
-      unit: patch.unit ?? null,
-      cadence: patch.cadence,
-      weeklyTarget: patch.weeklyTarget,
-      weekdays: patch.weekdays,
-      startDate: patch.startDate,
-      endDate: patch.endDate ?? null,
-      updatedAt: sql`now()`,
-    })
-    .where(eq(habit.id, id));
+export async function changeHabitStatus(id: string, status: HabitStatus): Promise<ActionResult> {
+  if (!await hasHabitAccess()) return fail("Prijavi se ponovo.");
+  const parsed = changeHabitStatusSchema.safeParse({ id, status });
+  if (!parsed.success) return fail("Proveri izabrani status.");
+  return saveChange(id, status);
+}
+
+async function saveChange(id: string, status?: HabitStatus, details?: Omit<UpdateHabitInput, "id" | "status">): Promise<ActionResult> {
+  const saved = await db.transaction(async tx => {
+    const [current] = await tx.select().from(habit).where(eq(habit.id, id)).for("update");
+    if (!current || (current.archivedAt && status)) return false;
+    const change = status ? statusChange(current, status, belgradeDayKey(new Date())) : {};
+    await tx.update(habit).set({ ...change, ...details, updatedAt: sql`now()` }).where(eq(habit.id, id));
+    return true;
+  });
+  if (!saved) return fail("Navika više nije dostupna. Osveži stranicu.");
 
   revalidateHabitRoutes({ habitId: id });
   return { ok: true, data: undefined };
 }
 
 export async function archiveHabit(id: string): Promise<ActionResult> {
+  if (!await hasHabitAccess()) return fail("Prijavi se ponovo.");
   await db
     .update(habit)
     .set({ archivedAt: sql`now()`, updatedAt: sql`now()` })
@@ -80,6 +91,7 @@ export async function archiveHabit(id: string): Promise<ActionResult> {
 }
 
 export async function unarchiveHabit(id: string): Promise<ActionResult> {
+  if (!await hasHabitAccess()) return fail("Prijavi se ponovo.");
   await db
     .update(habit)
     .set({ archivedAt: null, updatedAt: sql`now()` })
@@ -89,6 +101,7 @@ export async function unarchiveHabit(id: string): Promise<ActionResult> {
 }
 
 export async function deleteHabit(id: string): Promise<ActionResult> {
+  if (!await hasHabitAccess()) return fail("Prijavi se ponovo.");
   await db.delete(habit).where(eq(habit.id, id));
   revalidateHabitRoutes({ habitId: id });
   return { ok: true, data: undefined };

@@ -7,7 +7,7 @@ import { task } from "@/db/schema/tasks";
 import { workoutPlan } from "@/db/schema/physical";
 import { mealTemplate } from "@/db/schema/meals";
 import { belgradeDayKey } from "@/lib/day";
-import { isInRange } from "@/lib/habits/schedule";
+import { canLogHabit } from "@/lib/habits/status";
 import { changeTaskStatus } from "@/lib/task-status";
 import { logMealTemplate } from "@/lib/meals/log-template";
 import { pendingSteps, routineDay, stepActionKey, type Catalog, type RoutineCommand, type Step } from "./model";
@@ -34,7 +34,7 @@ export function loadHabitOptions(day: string, ids?: string[]) {
   return db.select({
     id: habit.id, name: habit.title, kind: habit.kind, targetCount: habit.targetCount, unit: habit.unit,
   }).from(habit).where(and(
-    isNull(habit.archivedAt), lte(habit.startDate, day), or(isNull(habit.endDate), gte(habit.endDate, day)),
+    isNull(habit.archivedAt), eq(habit.status, "active"), lte(habit.startDate, day), or(isNull(habit.endDate), gte(habit.endDate, day)),
     ids && inArray(habit.id, ids),
   )).orderBy(habit.title);
 }
@@ -54,7 +54,7 @@ async function completeLink(tx: DbTransaction, step: Step, day: string) {
   if (!id) return;
   if (step.kind === "habit") {
     const [row] = await tx.select().from(habit).where(and(eq(habit.id, id), isNull(habit.archivedAt))).for("share");
-    if (!row || !isInRange(row, day)) {
+    if (!row || !canLogHabit(row, day)) {
       throw new RoutineError("Navika nije aktivna. Izmeni ili preskoči korak.");
     }
     const increment = row.kind === "count" && step.habitMode !== "target";

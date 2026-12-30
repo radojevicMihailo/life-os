@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { habitStatuses } from "@/db/schema/habits";
 
 export const habitKindSchema = z.enum(["binary", "count"]);
 export const habitCadenceSchema = z.enum(["daily", "weekly_target", "weekdays"]);
@@ -6,6 +7,7 @@ export const habitCadenceSchema = z.enum(["daily", "weekly_target", "weekdays"])
 const dateString = z.iso.date({ error: "Datum nije ispravan." });
 
 const baseHabit = z.object({
+  status: z.enum(habitStatuses).optional(),
   title: z.string().trim().min(1, "Unesi naslov.").max(500),
   description: z.string().max(10_000).optional().nullable(),
   kind: habitKindSchema,
@@ -45,6 +47,7 @@ function checkCommon(v: HabitFields, ctx: z.RefinementCtx) {
 }
 
 export const createHabitSchema = baseHabit.superRefine(checkCommon);
+export const changeHabitStatusSchema = z.object({ id: z.uuid(), status: z.enum(habitStatuses) });
 
 export const updateHabitSchema = baseHabit
   .extend({ id: z.uuid() })

@@ -179,7 +179,9 @@ function CurrentRoutine({ entry, today, habits, appointment, select }: {
       <span className="min-w-0 break-words">Navika · {habit.name}
         {habit.kind === "count" && (step.habitMode === "target" ? ` · Dnevni cilj ${habitTargetLabel(habit)}` : " · +1 ponavljanje")}
       </span>
-    </p> : <p className="text-sm text-muted-foreground">Navika nije aktivna. Izmeni ili preskoči korak.</p>)}
+    </p> : <p className="text-sm text-muted-foreground">
+      Navika nije aktivna. Proveri njen status na stranici <Link className="font-medium text-primary underline" href="/habits/manage">Sve navike</Link> ili preskoči korak.
+    </p>)}
     <div className="flex flex-wrap items-center gap-2">
       {!step ? other && <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal break-words" onClick={() => select(other.id)}>Sledi · {other.period} <ArrowRight /></Button>
         : !started ? <Button size="lg" disabled={pending} onClick={() => run({ action: "start", ...current, startTime })}><Play />Pokreni rutinu</Button>

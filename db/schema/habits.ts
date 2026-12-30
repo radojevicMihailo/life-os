@@ -4,6 +4,7 @@ import {
   uuid,
   text,
   integer,
+  jsonb,
   timestamp,
   date,
   index,
@@ -20,6 +21,9 @@ export const habitCadenceEnum = pgEnum("habit_cadence", [
 
 export type HabitKind = (typeof habitKindEnum.enumValues)[number];
 export type HabitCadence = (typeof habitCadenceEnum.enumValues)[number];
+export const habitStatuses = ["active", "paused", "completed"] as const;
+export type HabitStatus = (typeof habitStatuses)[number];
+export type HabitBreak = { from: string; until: string };
 
 export const habitKindLabel: Record<HabitKind, string> = {
   binary: "Urađeno / nije urađeno",
@@ -48,6 +52,9 @@ export const habit = pgTable(
       .notNull()
       .default(sql`CURRENT_DATE`),
     endDate: date("end_date", { mode: "string" }),
+    status: text("status", { enum: habitStatuses }).notNull().default("active"),
+    inactiveSince: date("inactive_since", { mode: "string" }),
+    breaks: jsonb("breaks").$type<HabitBreak[]>().notNull().default([]),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })

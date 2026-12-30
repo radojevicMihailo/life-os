@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { habit, habitLog } from "@/db/schema/habits";
 import { priority, task } from "@/db/schema/tasks";
 import { isScheduledOrLogged } from "@/lib/habits/schedule";
+import { canLogHabit } from "@/lib/habits/status";
 import { belgradeCalendarDate, belgradeDayBounds, belgradeDayKey } from "@/lib/day";
 import { fetchGoogleEventsAction } from "@/app/(tasks)/_actions/google";
 import { listGoals } from "@/modules/finance/read-models/goals";
@@ -20,7 +21,7 @@ export async function loadDashboardHabits(now: Date) {
   ]);
   const counts = new Map(logs.map((log) => [log.habitId, log.count]));
   const calendarDate = belgradeCalendarDate(now);
-  return habits.filter(item => isScheduledOrLogged(item, calendarDate, dayKey, counts.get(item.id)))
+  return habits.filter(item => canLogHabit(item, dayKey) && isScheduledOrLogged(item, calendarDate, dayKey, counts.get(item.id)))
     .map(item => ({ habit: item, count: counts.get(item.id) ?? 0 }));
 }
 

@@ -158,6 +158,14 @@ try {
   assert.deepEqual(await pause(), original);
   assert.equal(await countFor(binary), undefined);
   await database.query("UPDATE habits SET archived_at=NULL WHERE id=$1", [binary]);
+  for (const status of ["paused", "completed"]) {
+    await database.query("UPDATE habits SET status=$2, inactive_since=$3 WHERE id=$1", [binary, status, first.day]);
+    assert.deepEqual(await loadHabitOptions(first.day, [binary]), []);
+    await assert.rejects(apply({ action: "done", ...original, stepId: check.id }), /nije aktivna/);
+    assert.deepEqual(await pause(), original);
+    assert.equal(await countFor(binary), undefined);
+  }
+  await database.query("UPDATE habits SET status='active', inactive_since=NULL WHERE id=$1", [binary]);
   await apply({ action: "done", ...await pause(), stepId: check.id });
   assert.equal(await countFor(binary), 1);
   await apply({ action: "done", ...await pause(), stepId: goal.id });

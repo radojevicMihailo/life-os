@@ -17,7 +17,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Habit, HabitCadence, HabitKind } from "@/db/schema/habits";
+import type { Habit, HabitCadence, HabitKind, HabitStatus } from "@/db/schema/habits";
+import { habitStatus } from "@/lib/habits/status";
+import { HabitStatusSelect } from "./HabitStatusSelect";
 import { habitCadenceLabel, habitKindLabel } from "@/db/schema/habits";
 import { createHabit, updateHabit } from "../_actions/habits";
 import {
@@ -28,10 +30,12 @@ import {
 
 type Mode = { mode: "create" } | { mode: "edit"; habit: Habit };
 
-export function HabitForm(props: Mode) {
+export function HabitForm(props: Mode & { back: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const initial = props.mode === "edit" ? props.habit : null;
+  const today = belgradeDayKey(new Date());
+  const [status, setStatus] = useState<HabitStatus>(initial?.status ?? "active");
 
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -46,9 +50,16 @@ export function HabitForm(props: Mode) {
     initial?.weekdays ?? ALL_WEEKDAYS_MASK,
   );
   const [startDate, setStartDate] = useState<string>(
-    initial?.startDate ?? belgradeDayKey(new Date()),
+    initial?.startDate ?? today,
   );
   const [endDate, setEndDate] = useState<string>(initial?.endDate ?? "");
+  const visibleStatus = habitStatus({ status, startDate, endDate: endDate || null }, today);
+
+  function selectStatus(value: HabitStatus) {
+    if (value === "active" && startDate > today) setStartDate(today);
+    if (value !== "completed" && endDate && endDate < today) setEndDate("");
+    setStatus(value);
+  }
 
   function submit() {
     const trimmed = title.trim();
@@ -58,6 +69,7 @@ export function HabitForm(props: Mode) {
     }
     const payload = {
       title: trimmed,
+      status: initial?.archivedAt || (initial && initial.status === status && habitStatus(initial, today) === visibleStatus) ? undefined : status,
       description: description.trim() || null,
       kind,
       targetCount: kind === "count" ? Math.max(1, targetCount) : 1,
@@ -79,7 +91,7 @@ export function HabitForm(props: Mode) {
         return;
       }
       toast.success(props.mode === "create" ? "Navika je kreirana" : "Sačuvano");
-      router.push("/habits");
+      router.push(props.back);
       router.refresh();
     });
   }
@@ -103,6 +115,19 @@ export function HabitForm(props: Mode) {
           disabled={pending}
         />
       </div>
+
+      {!initial?.archivedAt && <div className="space-y-1.5">
+        <label className="flex flex-col items-start gap-1.5">
+          <span className="font-medium">Status navike</span>
+          <HabitStatusSelect label="Status navike" value={visibleStatus} onChange={selectStatus} disabled={pending} />
+        </label>
+        {visibleStatus === "paused" && <p className="text-sm text-muted-foreground">
+          Naviku možeš da aktiviraš kasnije u odeljku Sve navike.
+        </p>}
+        {visibleStatus === "scheduled" && <p className="text-sm text-muted-foreground">
+          Praćenje počinje automatski izabranog datuma.
+        </p>}
+      </div>}
 
       <div className="space-y-1.5">
         <Label htmlFor="h-desc">Opis</Label>

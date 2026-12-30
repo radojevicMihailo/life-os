@@ -1,5 +1,6 @@
 import { getDay } from "date-fns";
 import type { Habit } from "@/db/schema/habits";
+import { inactiveOn } from "./status";
 
 export const WEEKDAY_LABELS = ["Pon", "Uto", "Sre", "Čet", "Pet", "Sub", "Ned"] as const;
 
@@ -28,8 +29,10 @@ export function isInRange(habit: Habit, isoDate: string): boolean {
   return true;
 }
 
-export function isScheduledOn(habit: Habit, date: Date, isoDate: string): boolean {
+export function isScheduledOn(habit: Habit, date: Date, isoDate: string, met = false): boolean {
   if (!isInRange(habit, isoDate)) return false;
+  // A result entered before pausing on the same day still counts.
+  if (!met && inactiveOn(habit, isoDate)) return false;
   if (habit.cadence === "weekdays") return maskHasWeekday(habit.weekdays, date);
   return true;
 }
@@ -37,8 +40,4 @@ export function isScheduledOn(habit: Habit, date: Date, isoDate: string): boolea
 // Show extra logs from routines without adding days to the streak schedule.
 export function isScheduledOrLogged(habit: Habit, date: Date, isoDate: string, count: number | undefined): boolean {
   return (count ?? 0) > 0 ? isInRange(habit, isoDate) : isScheduledOn(habit, date, isoDate);
-}
-
-export function isCompleted(habit: Habit, todayIso: string): boolean {
-  return habit.endDate != null && habit.endDate < todayIso;
 }
